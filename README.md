@@ -8,7 +8,7 @@ Bản demo MCP dùng kho task mô phỏng cục bộ. Plugin Agent Teams là pre
 
 ## Cài plugin Agent Teams trong DeepSeek Desktop
 
-1. Mở **Plugins → Add plugin** và nhập `https://github.com/thongle2003/ai-task-management-harness.git`.
+1. Mở **Plugins → Add plugin** và nhập `https://github.com/thongle2003/ai-task-management-harness/archive/refs/heads/main.tar.gz`.
 2. Chọn **Official npm registry**, sau đó bấm **Install → Enable now**.
 3. Mở phiên mới và chọn **Task Management (Agent Teams)**.
 
