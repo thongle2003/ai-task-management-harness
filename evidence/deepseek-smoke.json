@@ -43,8 +43,17 @@
     "backupCreated": true,
     "installTimeOriginalPrefixPreserved": true,
     "restartRequired": true,
-    "existingSessionsNotRestarted": true
+    "existingSessionsNotRestarted": true,
+    "reformattedByRuntime": true,
+    "repeatedInstallAfterReformat": "changed=false"
   },
   "realAgentTeamsMutation": "NOT RUN; disabled",
-  "realMultiAgentAcceptance": "NOT RUN; internal demo workers deterministic"
+  "realMultiAgentAcceptance": "NOT RUN; internal demo workers deterministic",
+  "automatedTests": {
+    "passed": 56,
+    "failed": 0,
+    "skipped": 0,
+    "cleanCheckoutCommit": "216c77f12bf4e9cc67c3a3d3a391aa86bf1af0fa",
+    "dependency": "yaml@2.9.1"
+  }
 }
