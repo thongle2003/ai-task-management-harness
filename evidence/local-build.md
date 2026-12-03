@@ -12,7 +12,7 @@ Windows / PowerShell, Node 26.13.0, builtin SQLite 3.54.0. No third-party depend
 
 ## Tests
 
-Source suite command: npm.cmd test. Initial phases reached GREEN at 8 core tests, 26 core/coordinator tests, then 37 process/CLI tests. Final regression suite result will be recorded after the full final run below.
+Source suite command: npm.cmd test. Initial phases reached GREEN at 8 core tests, 26 core/coordinator tests, then 37 process/CLI tests. Final regression suite: **42 tests passed, 0 failed, 0 skipped**, exit code 0. Repeated on clean local clone at commit e1423956f78f295ecb9bf9ac4b58f157439b2e80 with the same result. No source changes followed that run; subsequent edits update evidence/docs only.
 
 Fault probes use real SQLite transactions/triggers and child process exit. Permission probes spawn with the same worker launch policy. Test doubles inject deterministic agent/backend failures; no external LLM/Agent Teams calls.
 
@@ -28,7 +28,23 @@ Review set aside same-user hostile processes/arbitrary plugin sandboxing and rea
 
 ## Installation/workflow verification
 
-Clean checkout commands/results and final test count will be appended after execution. A clean local clone is distinct from fresh remote auth or installation on another machine.
+Executed git clone --no-hardlinks --branch build/local-harness from the local repository into a new work/clean-install checkout, without copying untracked files or an existing database. Ran node --version, npm.cmd test and the documented CLI with a fresh default database; no package install.
+
+| Command/workflow | Observed result |
+|---|---|
+| doctor --mode demo | ready=true, real worker PID; exit 0 |
+| doctor (default) | real-disabled; exit 2 |
+| plan/show request separated by semicolon | awaiting_approval, two operations |
+| execute before approval | refused, exit 1 |
+| approve exact revision/digest then execute | completed; two tasks read back |
+| plan from update.json, approve, execute | completed; scoped target revision advanced |
+| revise before dispatch | proposal revision 2, old approval absent |
+| reject / cancel on separate runs | rejected / cancelled |
+| plan --operations examples/operations.json | awaiting_approval |
+| runs / audit | five runs, 17 original-run audit events at inspection |
+| verify original run after another run updated its task | verification_failed, exit 1, expected/actual retained |
+
+Clean-checkout test also includes subprocess CLI E2E, fault injection/recovery, worker denial and concurrent-verifier regressions. This was a clean **local** clone; fresh remote authentication, installation on another machine/OS, and interactive user acceptance were not exercised. Guide text uses the actual CLI entrypoint/options and matches these steps.
 
 ## Not verified
 

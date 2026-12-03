@@ -16,7 +16,7 @@ Source: [harness](../src/harness.mjs), [store](../src/store.mjs), [model](../src
 
 Role được thực thi bằng process Node riêng từng invocation. PID/phase/capability do host ghi, không tin stdout tự khai identity. Planner chỉ tách dòng/dấu chấm phẩy hoặc chuyển tiếp operation đã nhập; Assurance kiểm tra xác định. Có orchestration/process controls thật của demo, **chưa có LLM/Agent Teams multi-agent integration đã nghiệm thu**.
 
-Worker chỉ đọc worker.mjs và model.mjs; environment bỏ secret, giữ SystemRoot nếu cần. Node permission policy chặn network, filesystem write và tạo process; không có shell/tool dispatch. Đây không là OS sandbox cho hostile code. Source/OS operator được tin cậy; không hỗ trợ plugin tùy ý.
+Worker chỉ đọc worker.mjs và model.mjs; environment bỏ secret, giữ SystemRoot nếu cần. Node permission policy chặn network, filesystem write và tạo process; tắt builtin SQLite riêng bằng --no-experimental-sqlite để đóng route vượt fs grant đã tái hiện trên Node 26.13.0. Không có shell/tool dispatch. Đây không là OS sandbox cho hostile code; source/OS operator được tin cậy, không hỗ trợ plugin tùy ý.
 
 ## Luồng tuần tự và approval gate
 
@@ -41,13 +41,13 @@ Approval thật chưa triển khai. CLI local OS operator là authority demo, kh
 
 State chính: planning → reviewing → awaiting_approval → approved → executing → verifying → completed. Nhánh: needs_input, blocked, rejected, cancelled, expired, stale, failed, partial, unknown, unverified, verification_failed. Action: pending → committed → acknowledged → verified; nhánh failed/unknown/mismatch/unverified.
 
-SQLite WAL/FULL lưu run CAS và audit cùng transaction. Audit có sequence/previousHash/timestamp/actor/role/invocation/stateDigest và refs. Artifact chứa input/output/digest/identity. Integrity hash local không chống chủ máy cố ý viết lại toàn DB. Không có credential thật trong log/worker.
+SQLite WAL/FULL lưu run CAS và audit cùng transaction, đọc state/audit trong một read snapshot. Kết quả worker bind revision đã giao; output hoặc failure đến muộn bị từ chối thay state mới. Audit có sequence/previousHash/timestamp/actor/role/invocation/stateDigest và refs. Artifact chứa input/output/digest/identity. Integrity hash local không chống chủ máy cố ý viết lại toàn DB. Không có credential thật trong log/worker.
 
 ## Commitment, recovery và conflict
 
 Commitment là điểm action được coi in-flight. Cancel thắng CAS trước commitment thì không gửi; commitment thắng thì action có thể hoàn tất sau cancel. Cancel chặn action sau, không rollback. Sau commitment, crash/timeout/lỗi lưu ack không chứng minh action chưa xảy ra.
 
-Owner gồm token/host/PID; không lease takeover. Recovery từ chối host khác, PID còn sống hoặc liveness không rõ. Chỉ khi cùng host và OS báo PID không tồn tại mới clear owner; committed action phải reconcile receipt. PID tái sử dụng gây block bảo thủ. Không tuyên bố failover đa máy/exactly-once trên backend thật.
+Owner gồm token/host/PID; không lease takeover. Recovery từ chối host khác, PID còn sống hoặc liveness không rõ. Chỉ khi cùng host và OS báo PID không tồn tại mới clear owner; committed action phải reconcile receipt. Nếu chết trước commitment và mọi action còn pending, recovery clear owner/approval, chuyển blocked để revise/reapprove. PID tái sử dụng gây block bảo thủ. Không tuyên bố failover đa máy/exactly-once trên backend thật.
 
 DemoTasks chỉ ghi SQLite fake, có scope/CAS và receipt transaction gắn correlation key/operation digest. Harness không retry mutation. Idempotency demo được test, không suy ra Agent Teams có primitive này.
 

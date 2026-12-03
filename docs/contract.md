@@ -35,7 +35,7 @@ Thành công chỉ khi toàn bộ tiêu chí Must bên dưới có bằng chứn
 | FR-11 | Must | Audit đủ truy vết | Truy từ yêu cầu → proposer → reviewer → human approval → executor → verifier; gồm lỗi, partial và unknown |
 | FR-12 | Must | Recovery không ghi trùng | Sau dispatch có kết quả chưa rõ thì dừng ghi, reconcile bằng bằng chứng định danh; không retry create chỉ dựa trên nội dung giống nhau |
 | FR-13 | Must | Xung đột và lỗi agent | Agent lỗi hoặc kết quả xung đột không mở thêm quyền; dừng phần phụ thuộc, review lại hoặc chuyển người dùng quyết định theo contract |
-| FR-14 | Must | Handoff có thể kiểm chứng | Source/test sau build approval; hướng dẫn từ repository thực tế; nêu rõ lệnh/tình huống nào đã chạy, môi trường và kết quả |
+| FR-14 | Must | Handoff có thể kiểm chứng | Source/test theo authorization build hiện hành; hướng dẫn từ repository thực tế; nêu rõ lệnh/tình huống nào đã chạy, môi trường và kết quả |
 | FR-15 | Must | Không tự thêm plugin | Chỉ thêm integration/plugin nếu discovery chứng minh thiếu capability cần thiết; không tự đổi sang tracker ngoài Agent Teams |
 | FR-16 | Must | Tuân thủ build authorization đã điều chỉnh | Cho phép source/test local theo chỉ thị mới; không dùng approval demo cho task thật hoặc tự bật adapter chưa xác minh |
 | FR-17 | Must | Không overwrite/delete ngoài phạm vi | V1 không có delete task; update phải có target và revision đã xác minh; không rollback bằng xóa dữ liệu |
@@ -63,11 +63,11 @@ Yêu cầu đưa lên GitHub và chỉ thị build mới cho phép đồng bộ 
 
 ## 5. Phạm vi và quyết định thiết kế
 
-DEC-01: Đề xuất hai agent, dùng Assurance ở hai pha tách biệt. Executor là logic của harness để giảm số identity có quyền ghi. Đây là lựa chọn của người thiết kế, chưa phải quyết định đã được người dùng duyệt.
+DEC-01: Hai role Planner/Assurance, Assurance ở hai pha tách biệt; Executor là logic của harness. Bản local triển khai process mô phỏng cho hai role, chưa triển khai LLM agent runtime thật.
 
 DEC-02: V1 chạy tuần tự. Không cần parallel để đáp ứng workflow; không có agent nào cùng sửa state/artifact. Chỉ thêm parallel sau khi có nhu cầu và chứng minh partition độc lập.
 
-DEC-03: Chưa chọn ngôn ngữ, package, database hoặc CLI vì chưa có repo nguồn/runtime contract. Sau discovery, ưu tiên stack sẵn có và ít dependency nhất đáp ứng persistence và enforcement.
+DEC-03: Bản local chọn Node.js 26+, SQLite builtin và CLI, không dependency ngoài. Demo schema/backend được đặt tên riêng; không suy ra mapping cho Agent Teams.
 
 DEC-04: V1 từ chối operation phụ thuộc output/precondition bị operation khác trong cùng proposal thay đổi, và từ chối nhiều update cùng task. Chuỗi phụ thuộc cần proposal/review/approval mới sau verification bước trước.
 
@@ -77,7 +77,7 @@ Ngoài phạm vi: tracker ngoài, member/workload API chưa có bằng chứng, 
 
 ## 6. Giả định, dependency và rủi ro
 
-ASM-01: Có thể tiếp tục trong môi trường DSH cung cấp route gốc; hiện chưa xác minh. Nếu không có, chỉ duy trì thiết kế, không dựng protocol giả.
+ASM-01: Tích hợp thật phụ thuộc môi trường DSH cung cấp route gốc, hiện chưa xác minh. Thiếu route không chặn build local đã được cho phép; không coi local protocol là DSH protocol.
 
 ASM-02: Runtime tương lai có thể cô lập tool/credential của worker; chỉ bật multi-agent sau bằng chứng thực thi. Nếu không, báo unsupported và không tuyên bố đã đáp ứng FR-03/04.
 
@@ -88,4 +88,4 @@ ASM-02: Runtime tương lai có thể cô lập tool/credential của worker; ch
 | R-03 | Agent có tool rộng vượt broker | Chưa biết / Cao | Runtime phải cưỡng chế allowlist và loại credential trực tiếp; nếu không làm được thì không bật |
 | R-04 | Task/schema thay đổi sau approval | Chưa biết / Cao | Snapshot, revision/CAS, invalidation và review/approval lại |
 
-Truy vết nghiệm thu: [verification-plan.md](verification-plan.md). Mọi yêu cầu trên hiện ở trạng thái thiết kế, chưa nghiệm thu implementation.
+Truy vết nghiệm thu: [verification-plan.md](verification-plan.md). Local implementation đã có bằng chứng riêng; phần integration thật vẫn chưa nghiệm thu và bị disabled.

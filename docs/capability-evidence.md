@@ -63,6 +63,6 @@ Reviewer tài liệu, nếu chạy, chỉ cho bằng chứng design review trong
 4. Lấy task schema và kiểm chứng scoped read/list. Với mutation probe phải có proposal/approval riêng và scope thử nghiệm được cho phép.
 5. Kiểm chứng approval có binding/revision/digest/actor/expiry; chưa approve, reject, cancel, stale, expired đều không cho mutation.
 6. Kiểm chứng worker identity, task assignment, input/output và deny tool test qua enforcement thật. Không coi prompt là kiểm soát.
-7. Gắn evidence vào build proposal, review, freeze và xin build approval hợp lệ trước materialize.
+7. Gắn evidence vào proposal tích hợp và review/approval theo route đích trước mutation task thật. Source/test local không còn cần DSH build approval theo chỉ thị mới.
 
 Chi tiết dữ liệu evidence cần lưu cho mỗi kiểm tra: ngày giờ, môi trường/phiên bản, actor, operation/schema revision, input đã lọc secret, receipt/error, output reference và giới hạn kết luận.

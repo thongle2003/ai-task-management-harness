@@ -58,6 +58,8 @@ Interfaces: `DemoProcessRuntime.invoke(phase, context)` returns runtime-stamped 
 
 ## Progress
 
-Task 1: core tests RED (missing module), then GREEN 8/8. Task 2: coordinator GREEN; regression RED→GREEN for needs_input revision. Task 3: process/CLI GREEN; regression RED→GREEN narrowing worker filesystem reads to its two static modules. Documentation/smoke/review pending.
+Task 1 complete: core RED then GREEN 8/8. Task 2 complete: coordinator and recovery tests pass. Task 3 complete: process/CLI tests, documentation and clean-local-clone smoke executed. Final full suite 42/42, 0 skipped/failed. Independent review findings fixed with RED→GREEN regressions for stale verifier success/failure, snapshot state/audit read, SQLite worker bypass and no-commit recovery. No pending minor findings; real adapters remain disabled.
+
+Implementation calls: current checkout reused on a feature branch, no redundant worktree; deterministic demo processes used without claiming LLM/Agent Teams support. Four review findings fixed; post-commit cancellation completion, conservative live-owner blocking and missing-receipt unknown match contract. Same-user tampering, arbitrary plugin sandboxing and real integration remain out of local scope and are explicit limitations in the guides.
 
 Review focus: approval/cancel race at dispatch, old coordinator fencing, state/audit failure after backend write, false verification after uncertain updates, role context/permission leakage and overclaims in docs.
