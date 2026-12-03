@@ -1,55 +1,112 @@
-# Workflow cho người dùng
+# Hướng dẫn dùng local demo
 
-Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Thiết kế sử dụng — chưa nghiệm thu giao diện/CLI
+Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: CLI implemented; real Agent Teams disabled
 
-Chưa có chương trình để chạy. Các bước dưới mô tả hành vi phải có sau build approval và triển khai; không phải lệnh hoặc màn hình đã tồn tại. Không có demo ghi task trong repo hiện tại.
+Các lệnh dùng PowerShell ở root repo, Node.js 26+. Task là dữ liệu fake trong SQLite local. Luôn thêm --mode demo; nếu dùng --db, truyền cùng path cho mọi lệnh liên quan.
 
-## 1. Khởi chạy và nhập yêu cầu
+## Nhập yêu cầu và xem proposal
 
-Entry point sẽ được lấy từ source thực tế sau triển khai. Trước khi nhận yêu cầu, harness hiển thị readiness của run/approval/task/worker adapters và scope đang được cấp. Capability chưa xác minh phải bị vô hiệu hóa.
+~~~powershell
+node src/cli.mjs doctor --mode demo
+$draft = node src/cli.mjs plan --mode demo --scope demo-team --request "Thiết kế đăng nhập; Viết kiểm thử đăng nhập" | ConvertFrom-Json
+$draft.id
+$draft.proposal.revision
+$draft.proposal.digest
+node src/cli.mjs show --mode demo --run $draft.id
+~~~
 
-Ví dụ yêu cầu nghiệp vụ: “Chia công việc hoàn thành chức năng đăng nhập thành các task để nhóm có thể theo dõi.” Người dùng bổ sung scope và thông tin còn thiếu khi Planner hỏi. Không phải cung cấp deadline/priority/người phụ trách nếu schema hoặc quyền không hỗ trợ; agent không được tự điền.
+Planner mô phỏng tách dấu chấm phẩy/xuống dòng thành task độc lập, không suy luận bằng LLM. Không tự thêm deadline, priority hoặc assignee. Assurance kiểm tra schema và content digest trong process riêng. Run awaiting_approval chưa ghi task.
 
-## 2. Xem proposal và review
+Show trả proposal, scope, payload, revision/digest, preconditions, review artifact và trạng thái action. Operator cần đọc nội dung trước quyết định. Local digest là SHA-256 canonical JSON của harness, không phải evidence DSH protocol.
 
-Người dùng phải thấy: run reference, proposal revision/digest do protocol gốc cấp, danh sách create/update với target/payload cụ thể, thông tin thiếu/assumption, dữ liệu phụ thuộc, quyền dùng, review findings và tiêu chí verify. Trường task hiển thị theo schema thực tế.
+## Duyệt, từ chối, hủy và sửa
 
-Nếu proposal chưa hoàn chỉnh hoặc reviewer block, harness chưa mở thực thi. Người dùng có thể bổ sung dữ liệu hoặc yêu cầu sửa. Sửa làm proposal thành revision mới; review và approval liên quan của revision cũ mất hiệu lực.
+~~~powershell
+node src/cli.mjs approve --mode demo --run $draft.id --revision $draft.proposal.revision --digest $draft.proposal.digest --expires-in 900
+node src/cli.mjs execute --mode demo --run $draft.id
+~~~
 
-## 3. Duyệt, từ chối hoặc hủy
+Chỉ operator CLI cấp demo approval. Agent output có field approved hoặc field ngoài schema bị từ chối. Approval bind run/revision/digest/scope và thời hạn; execute kiểm tra lại trước từng commitment.
 
-- **Duyệt:** qua approval route xác thực, cho đúng proposal đang hiển thị. Harness xác minh scope và thời hạn trước dispatch. Nhắn “OK” trong context agent không mặc định là approval.
-- **Từ chối:** ghi quyết định, không dispatch operation nào của proposal đó; muốn làm lại phải qua proposal/review thích hợp.
-- **Hủy:** ngừng action chưa dispatch. Nếu action đã gửi, harness vẫn phải read-back/reconcile và báo outcome; hủy không có nghĩa dữ liệu đã được hoàn tác.
-- **Để hết hạn hoặc mất kết nối:** không tính là approve. Harness giữ trạng thái để tiếp tục/review lại theo policy.
+Các lựa chọn thay thế trước execute:
 
-Không nhập quyết định thay người khác. Reviewer và Planner không có quyền duyệt thay người dùng, kể cả khi cả hai đồng ý.
+~~~powershell
+node src/cli.mjs reject --mode demo --run $draft.id --revision $draft.proposal.revision --digest $draft.proposal.digest
+node src/cli.mjs cancel --mode demo --run $draft.id
+~~~
 
-## 4. Theo dõi agent và run
+Đây là lựa chọn riêng: không chạy cả reject và cancel cho cùng run đã kết thúc. Cancel chặn action chưa committed; action committed là in-flight và vẫn cần reconcile/verify. Không có rollback/delete.
 
-Giao diện hoặc route đọc trạng thái tương lai phải cho xem run state/revision, agent identity và phase, input/output artifact refs, trạng thái review, approval reference/expiry, action receipts và verification. Hiện chưa có lệnh đọc log hoặc path store nào của harness được triển khai.
+Sửa khi chưa dispatch:
 
-Một run tuần tự sẽ hiển thị Planner → Assurance review → chờ người dùng → Executor của harness → Assurance verify. Hàng chờ approval không phải lỗi agent. Không hiển thị Executor như một LLM agent nếu implementation là logic xác định.
+~~~powershell
+$draft = node src/cli.mjs revise --mode demo --run $draft.id --request "Thiết kế đăng nhập mới; Viết kiểm thử đăng nhập mới" | ConvertFrom-Json
+node src/cli.mjs show --mode demo --run $draft.id
+~~~
 
-Run state, audit log và artifact index phải liên kết qua run/operation/invocation IDs; quyền xem cần kiểm tra scope. Không ghi credential vào artifact. Người dùng chỉ nhận kết luận có evidence gắn với proposal đã duyệt.
+Revise xóa approval cũ, review lại và tạo revision mới. Duyệt bằng revision/digest mới. Có thể revise needs_input, blocked, rejected, stale, expired nếu chưa dispatch; run đã có commitment phải giữ evidence và tạo run mới cho phần còn lại.
 
-## 5. Đọc kết quả
+## Payload create/update cụ thể
 
-| Kết quả | Ý nghĩa và việc tiếp theo |
+Schema demo có đúng title, description, status (todo/doing/done), **không phải schema Agent Teams**. Có thể nhập operations bằng file:
+
+~~~powershell
+$draft = node src/cli.mjs plan --mode demo --scope demo-team --request "Tạo task theo file đã xem" --operations examples/operations.json | ConvertFrom-Json
+~~~
+
+Ví dụ update: thay TASK_ID bằng ID thật từ tasks và expectedRevision bằng revision hiện tại; ghi JSON này vào update.json:
+
+~~~json
+[
+  {
+    "id": "update-login",
+    "kind": "update",
+    "taskId": "TASK_ID",
+    "expectedRevision": 1,
+    "payload": { "title": "Kiểm thử đăng nhập", "description": "Đã xem xét yêu cầu", "status": "doing" }
+  }
+]
+~~~
+
+~~~powershell
+node src/cli.mjs tasks --mode demo --scope demo-team
+$draft = node src/cli.mjs plan --mode demo --scope demo-team --request "Cập nhật task đã chọn" --operations update.json | ConvertFrom-Json
+~~~
+
+Xem rồi duyệt như trên. Sai scope/revision hoặc task thay đổi sau approval sẽ chặn ghi đè. Update thay toàn bộ payload ba trường. V1 từ chối duplicate ID, nhiều update cùng task, field dependsOn và tham chiếu output liên operation. Chuỗi phụ thuộc cần proposal mới sau verify. Khi revise operation file, truyền lại file đầy đủ bạn muốn áp dụng.
+
+## Theo dõi, audit và artifact
+
+~~~powershell
+node src/cli.mjs runs --mode demo
+node src/cli.mjs show --mode demo --run $draft.id
+node src/cli.mjs audit --mode demo --run $draft.id
+node src/cli.mjs tasks --mode demo --scope demo-team
+~~~
+
+Runs liệt kê state. Show.artifacts chứa invocation ID, phase/role, input/output, digest và PID do host ghi; actions chứa correlation key, receipt và read-back evidence. Audit có sequence/hash chain, actor, proposal/approval refs và transition. Không có dashboard hoặc agent chạy nền sau khi CLI kết thúc.
+
+Luồng: Planner process → Assurance review process → chờ operator → executor xác định trong harness → Assurance verify process. Review và verify là invocation/context mới của cùng role logic; Executor không phải LLM agent.
+
+## Lỗi, gián đoạn và kết quả
+
+| State / exit | Ý nghĩa và xử lý |
 |---|---|
-| Completed / verified | Mọi action yêu cầu có read-back phù hợp và evidence đầy đủ |
-| Partial | Xem từng task thành công và từng action chưa thực hiện/thất bại; không chạy lại toàn run mù |
-| Verification failed | Backend khác proposal; xem expected/actual; nếu sửa cần proposal/approval mới |
-| Unverified | Có write receipt nhưng chưa đọc/đối chiếu đủ; chờ hoặc khởi lại verify, không lặp mutation |
-| Unknown | Action có thể đã xảy ra; reconcile bằng ID/receipt/correlation hợp lệ; không tạo lại task |
-| Rejected/cancelled/blocked | Xem quyết định hoặc lý do; action đã dispatch trước cancel vẫn có outcome riêng |
+| completed / 0 | Tất cả action có receipt/read-back đúng và verifier đồng ý |
+| awaiting_approval, approved / 0 | Chờ bước tiếp; chưa đồng nghĩa task đã được ghi |
+| rejected, cancelled / 0 | Quyết định đã ghi; xem action riêng nếu cancel sau commitment |
+| stale, expired, blocked, needs_input / 1 | Đọc error/missing; nếu chưa dispatch thì sửa và duyệt proposal mới |
+| partial / 1 | Xem action verified/pending/failed; không chạy lại toàn run |
+| unknown / 1 | Có thể đã ghi; dùng recover, không tạo lại task theo title |
+| unverified / 1 | Có receipt nhưng thiếu verification; verify lại bằng read-only |
+| verification_failed / 1 | Expected/actual hoặc kết quả agent không khớp; giữ evidence, không tự sửa task |
+| real-disabled / 2 | Adapter thật chưa xác minh; chọn demo để thử local |
 
-Nội dung giống nhau của một task chưa chứng minh đó là task do run tạo. Không dùng tên/title để tự xác nhận hoặc retry create.
+~~~powershell
+node src/cli.mjs recover --mode demo --run $draft.id
+node src/cli.mjs verify --mode demo --run $draft.id
+~~~
 
-## 6. Gián đoạn, stale và xung đột
+Recover chỉ đọc receipt/task backend, ghi state/audit; không retry mutation. Recovery bị chặn nếu coordinator cũ còn sống hoặc không chứng minh được đã dừng. Chỉ tự kiểm tra PID cùng host; không takeover đa máy hoặc cấp quyền bằng lease timeout.
 
-Khi mở lại run bị gián đoạn, harness đọc state/evidence bền vững. Action đã dispatch nhưng chưa rõ outcome phải vào reconciliation trước. Approval hết hạn hoặc proposal stale yêu cầu refresh/review và approval mới; không tự áp lại quyết định cũ.
-
-Nếu task đã được người khác sửa, CAS conflict chặn ghi đè. Nếu agent bất đồng, xem các finding và contract; harness không tự chọn cách mở quyền lớn hơn. Người dùng quyết định nội dung/scope qua proposal mới, không duyệt bằng lời của agent.
-
-Các thao tác này phải được nghiệm thu bằng luồng thực trước khi tài liệu đổi trạng thái sang hướng dẫn vận hành đã xác minh. Xem [kế hoạch verification](verification-plan.md).
+Mất receipt thì giữ unknown kể cả task có nội dung giống nhau. Persistence lỗi trước commitment chặn dispatch; lỗi sau commitment phải reconcile. DB chứa nội dung request/task/artifact: giữ để điều tra, không xóa DB như cách retry run.

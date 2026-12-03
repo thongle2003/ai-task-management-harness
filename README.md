@@ -1,38 +1,45 @@
 # AI Task Management Harness
 
-Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Draft — blocked before build
+Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Runnable local demo; real integrations disabled
 
-Harness dự kiến chuyển yêu cầu công việc thành proposal task, điều phối agent phân tích và kiểm tra, chờ người dùng duyệt, rồi thực thi và đọc lại kết quả qua Agent Teams.
+Harness đã có source, CLI và test cho proposal → review → người dùng duyệt → execute → read-back verification. State, audit và receipt được lưu trong SQLite để kiểm tra và khôi phục.
 
-**Repository hiện chỉ chứa contract và blueprint. Chưa có source harness, test suite, bản cài đặt hoặc kết quả nghiệm thu end-to-end.** Không có run/proposal/approval hợp lệ cho build trong session bàn giao này. Commit GitHub và checksum tài liệu không thay thế approval qua run protocol.
+**Đây là bản local dùng fake task backend và worker mô phỏng xác định. Chưa tích hợp Agent Teams, DSH approval service hoặc LLM/Agent Teams multi-agent runtime.** Adapter thật chưa xác minh bị vô hiệu hóa. Người dùng đã cho phép build/test trong Codex; thao tác ghi task thật vẫn cần approval hợp lệ của runtime đích.
 
-## Đọc tài liệu
+## Chạy thử
+
+Cần Node.js 26+; bản đã kiểm tra là 26.13.0 trên Windows. Không có dependency ngoài, không cần npm install.
+
+~~~powershell
+npm.cmd test
+node src/cli.mjs doctor --mode demo
+$draft = node src/cli.mjs plan --mode demo --scope demo-team --request "Thiết kế đăng nhập; Viết kiểm thử đăng nhập" | ConvertFrom-Json
+node src/cli.mjs show --mode demo --run $draft.id
+node src/cli.mjs approve --mode demo --run $draft.id --revision $draft.proposal.revision --digest $draft.proposal.digest
+node src/cli.mjs execute --mode demo --run $draft.id
+node src/cli.mjs tasks --mode demo --scope demo-team
+~~~
+
+Approval là quyết định riêng của operator đang dùng CLI local, chỉ cho backend demo. Reviewer không thể tạo quyết định này. Nếu bỏ --mode demo, CLI trả adapter thật disabled và exit code 2. Không có auto-approval hoặc cấu hình bật Agent Teams bằng URL/token.
+
+## Thiết kế đang chạy
+
+- Planner và Assurance được mô phỏng bằng process riêng, có PID/role/phase và artifact. Planner tách các dòng hoặc dấu chấm phẩy thành task; không có phân tích ngôn ngữ bằng LLM.
+- Worker chỉ đọc hai file source của chính nó và nhận/trả JSON qua stdio; policy Node chặn filesystem write, network và child process. Đây không phải OS sandbox cho code thù địch.
+- Harness giữ adapter ghi task và state. Chỉ dispatch proposal đã freeze, review pass và operator duyệt đúng revision/digest/scope, còn hạn.
+- Unknown được reconcile bằng receipt có correlation key. Không tự retry mutation, không takeover coordinator còn sống và không suy ra thành công từ nội dung task giống nhau.
+
+## Tài liệu
 
 | Tài liệu | Nội dung |
 |---|---|
-| [Contract](docs/contract.md) | Yêu cầu, phạm vi, tiêu chí hoàn tất, hai loại approval |
-| [Thiết kế](docs/architecture.md) | Hai agent dự kiến, quyền, input/output, điều phối, state và recovery |
-| [Discovery và bằng chứng](docs/capability-evidence.md) | Điều đã quan sát, thông tin kế thừa, capability chưa xác minh |
-| [Điều kiện cài đặt](docs/setup.md) | Trạng thái repository thực tế và điều kiện mở khóa build/cài đặt |
-| [Workflow sử dụng](docs/user-guide.md) | Xem proposal, duyệt/từ chối/hủy, theo dõi, kiểm tra kết quả — ở mức thiết kế |
-| [Kế hoạch kiểm chứng](docs/verification-plan.md) | Ma trận yêu cầu/test và các mức bằng chứng phải thu thập |
-| [Bàn giao](docs/handoff.md) | Những gì đã giao, còn thiếu và thứ tự tiếp tục |
+| [Cài đặt](docs/setup.md) | Prerequisites, cấu hình local, readiness và giới hạn |
+| [Sử dụng](docs/user-guide.md) | Lệnh thực, xem/sửa proposal, duyệt/từ chối/hủy và recovery |
+| [Kiến trúc và role](docs/architecture.md) | Input/output, quyền, điều phối và approval gate |
+| [Contract](docs/contract.md) | Yêu cầu gốc và thay đổi điều kiện build do người dùng cho phép |
+| [Discovery](docs/capability-evidence.md) | Bằng chứng và capability còn thiếu |
+| [Verification matrix](docs/verification-plan.md) | Kiểm thử local so với nghiệm thu runtime thật |
+| [Bằng chứng build](evidence/local-build.md) | Môi trường, test, smoke và giới hạn kiểm chứng |
+| [Bàn giao](docs/handoff.md) | Source, trạng thái và phần còn thiếu |
 
-## Phương án nhỏ nhất được đề xuất
-
-1. **Planner agent** nhận context tối thiểu và đề xuất task theo schema thực sự được discovery.
-2. **Assurance agent** kiểm tra độc lập ở hai pha: review trước approval và verify sau thực thi. Agent này không sửa proposal hoặc task.
-3. **Harness** làm coordinator, policy broker, state writer và executor xác định. Executor là thành phần thực thi, không cần thêm một agent LLM có quyền ghi task.
-
-Đây là thiết kế có điều kiện: chỉ được gọi là multi-agent sau khi chứng minh có hai thực thể agent riêng và cưỡng chế quyền qua route thực thi. Tool subagent của session Codex chưa chứng minh harness có thể sử dụng chúng như SDK hoặc giới hạn capability từng role.
-
-## Điểm bị chặn
-
-- Chưa có run protocol và approval route gốc trong tool catalog của session.
-- Chưa gọi được Agent Teams task API hoặc lấy được schema/CAS trong session này.
-- Chưa có adapter runtime được xác minh cho việc chạy agent với quyền giới hạn.
-- Chưa có build approval hợp lệ; chưa được materialize source/test ngoài protocol.
-
-Người dùng đã yêu cầu đưa nội dung lên GitHub. Việc lưu blueprint vào repository chỉ bàn giao tài liệu, không cấp phép build và không cấp phép mutation task.
-
-Không cài package hoặc chạy lệnh khởi động từ repository này: chưa có ứng dụng có thể chạy. Xem [điều kiện cài đặt](docs/setup.md) để tiếp tục đúng quy trình.
+DB mặc định .harness/state.sqlite được Git ignore; DB chứa request/artifact/task của operator, cần giữ trong thư mục tin cậy. Người có quyền sửa source/DB và các process cùng OS user được coi là trusted. Xem [user guide](docs/user-guide.md) để dùng đầy đủ.

@@ -1,6 +1,12 @@
 # Discovery và mức bằng chứng
 
-Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Observed + chưa xác minh
+Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local build observed; real capabilities chưa xác minh
+
+## Cập nhật sau authorization build local
+
+Source/test đã được materialize theo chỉ thị mới của người dùng. [Local build evidence](../evidence/local-build.md) và [verification matrix](verification-plan.md) thay trạng thái design-only trước đây. Node 26.13.0/SQLite 3.54.0 được probe thật; process worker demo với permission-deny tests đã chạy. Builtin SQLite phải bị tắt riêng ở worker vì fs permission không chặn module này trên bản Node đã kiểm tra.
+
+Các hàng E-01..13 dưới đây là discovery lịch sử trước build. Sự thiếu DSH route chỉ chặn nghiệm thu integration thật, không còn chặn source/test local đã được cho phép. Coordination tool của chat không được nhúng làm SDK sản phẩm; source chỉ có deterministic process runtime demo. Chưa có Agent Teams task/API hoặc real approval evidence.
 
 ## 1. Quy tắc đọc bằng chứng
 
@@ -45,7 +51,7 @@ Tên/path máy cục bộ, token, transcript và file attachment gốc không đ
 
 ## 4. Điều chưa được chứng minh
 
-Chưa có task API call thật, schema snapshot hiện hành, run ID, frozen proposal revision/digest, human approval evidence, per-role enforcement, crash recovery, task read-back hoặc source test. Không gọi request-input tool của chat để giả lập approval route gốc. Policy chạy tool của desktop cũng không phải approval cho nghiệp vụ.
+Chưa có task API call thật, schema snapshot Agent Teams, DSH run/proposal/approval evidence hoặc per-role enforcement của agent runtime thật. Local demo có run/revision/digest, operator decision, fake receipts, recovery/read-back và source tests riêng; không xem chúng là DSH evidence. Policy chạy tool của desktop không phải approval cho mutation task thật.
 
 Reviewer tài liệu, nếu chạy, chỉ cho bằng chứng design review trong session. Nó không chứng minh harness điều phối agent, sandbox, runtime permission hoặc verification task. Kết quả review được lưu riêng trong [bàn giao](handoff.md).
 

@@ -271,3 +271,63 @@ test('missing information can be supplied by revising without inheriting approva
   assert.equal(revised.state, 'awaiting_approval');
   assert.equal(revised.approval, null);
 });
+test('late verifier cannot overwrite a newer mismatch with older read-back evidence', async t => {
+  let resume, reached;
+  const gate = new Promise(resolve => { resume = resolve; });
+  const atVerify = new Promise(resolve => { reached = resolve; });
+  const slow = { ...runtime, async invoke(phase, context) {
+    if (phase === 'verify') { reached(); await gate; }
+    return runtime.invoke(phase, context);
+  } };
+  const { h, backend, store } = setup(t, { runtime: slow });
+  const run = await plan(h);
+  approve(h, run);
+  const first = h.execute(run.id);
+  await atVerify;
+  const current = backend.list('team')[0];
+  backend.apply('team', { id: 'external', kind: 'update', taskId: current.id, expectedRevision: 1, payload: task('Changed externally') }, 'external-change');
+  const latest = new Harness({ store, backend, runtime });
+  assert.equal((await latest.verify(run.id)).state, 'verification_failed');
+  resume();
+  await assert.rejects(first, /stale/i);
+  assert.equal(store.get(run.id).state, 'verification_failed');
+});
+test('a late failing verifier cannot replace a newer verification with stale evidence', async t => {
+  let resume, reached;
+  const gate = new Promise(resolve => { resume = resolve; });
+  const atVerify = new Promise(resolve => { reached = resolve; });
+  const slowFailure = { ...runtime, async invoke(phase, context) {
+    if (phase === 'verify') { reached(); await gate; throw new Error('late verifier failure'); }
+    return runtime.invoke(phase, context);
+  } };
+  const { h, backend, store } = setup(t, { runtime: slowFailure });
+  const run = await plan(h);
+  approve(h, run);
+  const first = h.execute(run.id);
+  await atVerify;
+  const current = backend.list('team')[0];
+  backend.apply('team', { id: 'external', kind: 'update', taskId: current.id, expectedRevision: 1, payload: task('Newer data') }, 'newer-write');
+  const latest = new Harness({ store, backend, runtime });
+  assert.equal((await latest.verify(run.id)).state, 'verification_failed');
+  const latestEvidence = store.get(run.id).actions[0].verification.actual.payload.title;
+  resume();
+  await assert.rejects(first, /stale/i);
+  assert.equal(store.get(run.id).actions[0].verification.actual.payload.title, latestEvidence);
+});
+test('recovery releases dead coordinator with no commitment and requires new approval', async t => {
+  const { h, store, backend, path } = setup(t);
+  const run = await plan(h);
+  approve(h, run);
+  const db = new DatabaseSync(path);
+  db.exec(`CREATE TRIGGER fail_intent BEFORE INSERT ON events WHEN json_extract(NEW.data,'$.type')='action.committed' BEGIN SELECT RAISE(ABORT,'intent failed'); END;`);
+  const child = spawnSync(process.execPath, [fileURLToPath(new URL('../src/cli.mjs', import.meta.url)), 'execute', '--mode', 'demo', '--db', path, '--run', run.id], { encoding: 'utf8', windowsHide: true });
+  assert.equal(child.status, 1);
+  assert.equal(backend.list('team').length, 0);
+  db.exec('DROP TRIGGER fail_intent'); db.close();
+  const recovered = await h.recover(run.id);
+  assert.equal(recovered.owner, null);
+  assert.equal(recovered.state, 'blocked');
+  assert.equal(recovered.approval, null);
+  assert.equal((await h.revise(run.id, { request: 'Retry as a new revision', operations: [create()] })).state, 'awaiting_approval');
+  assert.equal(store.get(run.id).proposal.revision, 2);
+});

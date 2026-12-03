@@ -33,22 +33,27 @@ export class Harness {
     const a = run.approval;
     requireThat(a && a.decision === 'approve' && a.authority === 'demo-local-os' && a.actor.startsWith('local-os:') && a.runId === run.id && a.digest === run.proposal.digest && a.proposalRevision === run.proposal.revision && a.scope === run.scope && a.issuedAt <= this.clock() && a.expiresAt > this.clock() && !run.cancelled, 'Valid unexpired human approval required');
   }
-  async #invoke(id, phase, context) {
+  async #invoke(id, phase, context, expectedRevision = null) {
     let run = this.store.get(id);
+    requireThat(expectedRevision === null || run.revision === expectedRevision, 'Stale agent input revision');
     const artifact = { id: randomUUID(), phase, role: phase === 'plan' ? 'planner' : 'assurance', input: copy(context), inputDigest: digest(context), status: 'started' };
     run.artifacts.push(artifact);
-    this.#save(run, 'agent.started', artifact.role, { artifactId: artifact.id, inputDigest: artifact.inputDigest });
+    run = this.#save(run, 'agent.started', artifact.role, { artifactId: artifact.id, inputDigest: artifact.inputDigest });
+    const originRevision = run.revision;
     try {
       const result = copy(await this.runtime.invoke(phase, copy(context)));
       requireThat(result.identity && result.output && result.identity.role === artifact.role, 'Invalid worker identity/output');
       run = this.store.get(id);
+      requireThat(run.revision === originRevision, 'Stale agent result; run changed during invocation');
       Object.assign(run.artifacts.find(a => a.id === artifact.id), { ...result, status: 'finished', outputDigest: digest(result.output) });
-      this.#save(run, 'agent.finished', artifact.role, { artifactId: artifact.id, outputDigest: digest(result.output), identity: result.identity });
-      return { ...result, artifactId: artifact.id };
+      run = this.#save(run, 'agent.finished', artifact.role, { artifactId: artifact.id, outputDigest: digest(result.output), identity: result.identity });
+      return { ...result, artifactId: artifact.id, stateRevision: run.revision };
     } catch (error) {
       run = this.store.get(id);
+      const stale = run.revision !== originRevision;
       Object.assign(run.artifacts.find(a => a.id === artifact.id), { status: 'failed', error: message(error) });
       this.#save(run, 'agent.failed', artifact.role, { artifactId: artifact.id, error: message(error) });
+      if (stale) throw new Error('Stale agent result/failure; newer state retained');
       throw error;
     }
   }
@@ -203,10 +208,11 @@ export class Harness {
       }
       return { id: action.id, expected: op.payload, receipt: action.receipt ?? null, actual, expectedStatus, dispatchStatus: action.status, error };
     });
-    let verifierError = null;
+    let verifierError = null, verifiedStateRevision = null;
     try {
       const workerEvidence = evidence.map(({ expectedStatus, ...value }) => value);
-      const verification = await this.#invoke(id, 'verify', { evidence: workerEvidence });
+      const verification = await this.#invoke(id, 'verify', { evidence: workerEvidence }, run.revision);
+      verifiedStateRevision = verification.stateRevision;
       exactKeys(verification.output, ['evidenceDigest', 'results']);
       requireThat(verification.output.evidenceDigest === digest(workerEvidence) && Array.isArray(verification.output.results) && verification.output.results.length === evidence.length, 'Verification evidence stale/incomplete');
       const seen = new Set();
@@ -215,8 +221,12 @@ export class Harness {
         requireThat(!seen.has(result.id) && evidence.some(e => e.id === result.id && e.expectedStatus === result.status), 'Verifier conflict with deterministic read-back');
         seen.add(result.id);
       }
-    } catch (error) { verifierError = message(error); }
+    } catch (error) {
+      if (/Stale agent|CAS conflict/.test(message(error))) throw error;
+      verifierError = message(error);
+    }
     run = this.store.get(id);
+    requireThat(verifiedStateRevision === null || run.revision === verifiedStateRevision, 'Stale verification result');
     requireThat(!run.owner, 'Executor acquired during verification');
     for (const e of evidence) {
       const action = run.actions.find(a => a.id === e.id);
@@ -242,7 +252,11 @@ export class Harness {
       catch (error) { requireThat(error.code === 'ESRCH', 'Old executor alive or cannot be proven fenced'); }
       run.owner = null;
     }
-    requireThat(run.actions.some(a => a.status !== 'pending'), 'No committed actions to recover');
+    if (run.actions.every(a => a.status === 'pending')) {
+      run.owner = null; run.approval = null; run.state = 'blocked';
+      run.error = 'Recovered before dispatch commitment; revise and obtain fresh approval';
+      return this.#save(run, 'recovery.no_commitment', 'harness');
+    }
     for (const action of run.actions.filter(a => ['committed', 'unknown'].includes(a.status))) {
       const op = run.proposal.content.operations.find(o => o.id === action.id);
       try {

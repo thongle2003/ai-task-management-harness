@@ -2,6 +2,8 @@
 
 Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Kiểm tra tài liệu; không phải test harness
 
+**Lịch sử:** báo cáo này ghi trạng thái design-only ở commit 7ba1f95, trước authorization build local. Trạng thái source/test hiện tại xem [local-build.md](local-build.md); các câu “chưa có source/test” bên dưới chỉ áp dụng thời điểm báo cáo cũ.
+
 ## Phạm vi
 
 Bộ bàn giao hiện có chín file Markdown: README, bảy tài liệu trong `docs/` và báo cáo này. Các nội dung là contract, blueprint, discovery và hướng dẫn ở mức thiết kế. Không có source hoặc test sản phẩm; 24 test case trong verification plan đều NOT RUN.

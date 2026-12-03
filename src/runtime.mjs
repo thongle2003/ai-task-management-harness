@@ -6,7 +6,8 @@ const worker = fileURLToPath(new URL('worker.mjs', import.meta.url));
 const model = fileURLToPath(new URL('model.mjs', import.meta.url));
 export function workerPolicy() {
   requireThat(Number(process.versions.node.split('.')[0]) >= 26, 'Node.js 26+ required for worker network permission controls');
-  return { args: ['--permission', `--allow-fs-read=${worker}`, `--allow-fs-read=${model}`], env: { ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}) } };
+  // Builtin SQLite can bypass Node filesystem grants; workers must not load it.
+  return { args: ['--permission', '--no-experimental-sqlite', `--allow-fs-read=${worker}`, `--allow-fs-read=${model}`], env: { ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}) } };
 }
 export class DemoProcessRuntime {
   kind = 'demo-process-v1';

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { digest, validateOperations } from '../src/model.mjs';
+import { Store } from '../src/store.mjs';
 import { DisabledAgentTeams } from '../src/adapters.mjs';
 import { task, create, fixture } from './helpers.mjs';
 
@@ -69,4 +70,23 @@ test('correlation receipt is scoped and cannot be reused for a different payload
 test('unverified Agent Teams adapter cannot read or write', () => {
   const backend = new DisabledAgentTeams();
   for (const method of ['list', 'get', 'apply', 'findReceipt']) assert.throws(() => backend[method](), /disabled/i);
+});
+test('state and audit are checked against one snapshot during a concurrent valid save', t => {
+  const { store, path } = fixture(t);
+  store.create({ id: 'run', state: 'draft' });
+  const other = new Store(path);
+  const events = store.events.bind(store);
+  let changed = false;
+  store.events = id => {
+    if (!changed) {
+      changed = true;
+      const run = other.get(id);
+      other.save({ ...run, state: 'changed' }, run.revision, { type: 'concurrent-save' });
+    }
+    return events(id);
+  };
+  try {
+    assert.doesNotThrow(() => store.get('run'));
+    assert.equal(other.get('run').state, 'changed');
+  } finally { other.close(); }
 });

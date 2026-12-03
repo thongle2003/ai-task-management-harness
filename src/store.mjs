@@ -19,12 +19,16 @@ export class Store {
   close() { this.#db.close(); }
   create(value) { return this.save({ ...copy(value), revision: 0 }, 0, { type: 'run.created', actor: 'harness' }); }
   get(id) {
-    const row = this.#db.prepare('SELECT data FROM runs WHERE id=?').get(id);
-    requireThat(row, 'Run not found');
-    const run = JSON.parse(row.data);
-    const events = this.events(id);
-    requireThat(this.verifyAudit(id) && events.at(-1)?.stateDigest === digest(run), 'State/audit integrity failure');
-    return run;
+    this.#db.exec('BEGIN');
+    try {
+      const row = this.#db.prepare('SELECT data FROM runs WHERE id=?').get(id);
+      requireThat(row, 'Run not found');
+      const run = JSON.parse(row.data);
+      const events = this.events(id);
+      requireThat(this.#validEvents(events) && events.at(-1)?.stateDigest === digest(run), 'State/audit integrity failure');
+      this.#db.exec('COMMIT');
+      return run;
+    } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
   }
   list() { return this.#db.prepare('SELECT id FROM runs ORDER BY rowid DESC').all().map(row => this.get(row.id)); }
   save(value, expectedRevision, event) {
@@ -43,9 +47,10 @@ export class Store {
     } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
   }
   events(id) { return this.#db.prepare('SELECT data FROM events WHERE run_id=? ORDER BY seq').all(id).map(row => JSON.parse(row.data)); }
-  verifyAudit(id) {
+  verifyAudit(id) { return this.#validEvents(this.events(id)); }
+  #validEvents(events) {
     let previous = null, seq = 0;
-    for (const event of this.events(id)) {
+    for (const event of events) {
       const { hash, ...body } = event;
       if (event.seq !== ++seq || event.previousHash !== previous || digest(body) !== hash) return false;
       previous = hash;

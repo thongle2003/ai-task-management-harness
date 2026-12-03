@@ -1,6 +1,14 @@
 # Contract phiên bản đầu
 
-Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Draft — chưa được duyệt qua run protocol
+Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local build authorized; real integration acceptance pending
+
+## Thay đổi điều kiện build do người dùng cho phép
+
+Người dùng đã cho phép triển khai source và test trong Codex mà không cần DSH run protocol cho giai đoạn build. Được dùng fake adapter để kiểm thử, phải ghi rõ giới hạn; adapter chưa xác minh phải bị vô hiệu hóa. Thao tác tạo/cập nhật task thật vẫn phải có approval hợp lệ. Không tuyên bố đã tích hợp Agent Teams hoặc hoàn thành multi-agent runtime khi chưa có evidence.
+
+Thay đổi này thay thế yêu cầu cũ phải có DSH build approval trước materialize đối với source/test local. Nội dung gốc còn giữ làm lịch sử. FR-01/02 được kiểm thử bằng schema demo riêng; không chứng minh schema Agent Teams. FR-03/04 chỉ có process orchestration/deny probes của worker mô phỏng, chưa nghiệm thu agent runtime thật.
+
+Implementation hiện tại: [architecture](architecture.md), [verification](verification-plan.md), [evidence](../evidence/local-build.md). Local OS operator chỉ cấp approval cho fake task backend; real adapters luôn disabled.
 
 ## 1. Mục tiêu và nguồn yêu cầu
 
@@ -29,7 +37,7 @@ Thành công chỉ khi toàn bộ tiêu chí Must bên dưới có bằng chứn
 | FR-13 | Must | Xung đột và lỗi agent | Agent lỗi hoặc kết quả xung đột không mở thêm quyền; dừng phần phụ thuộc, review lại hoặc chuyển người dùng quyết định theo contract |
 | FR-14 | Must | Handoff có thể kiểm chứng | Source/test sau build approval; hướng dẫn từ repository thực tế; nêu rõ lệnh/tình huống nào đã chạy, môi trường và kết quả |
 | FR-15 | Must | Không tự thêm plugin | Chỉ thêm integration/plugin nếu discovery chứng minh thiếu capability cần thiết; không tự đổi sang tracker ngoài Agent Teams |
-| FR-16 | Must | Tuân thủ build gate | Không tạo source, scaffold hoặc test harness trước run/proposal hợp lệ và approval qua route gốc |
+| FR-16 | Must | Tuân thủ build authorization đã điều chỉnh | Cho phép source/test local theo chỉ thị mới; không dùng approval demo cho task thật hoặc tự bật adapter chưa xác minh |
 | FR-17 | Must | Không overwrite/delete ngoài phạm vi | V1 không có delete task; update phải có target và revision đã xác minh; không rollback bằng xóa dữ liệu |
 | FR-18 | Must | Từ chối/hủy có hiệu lực | Không dispatch action mới sau reject/cancel; action đã dispatch vẫn phải reconcile và verify, không báo đã rollback |
 | FR-19 | Must | Giữ phạm vi được cấp | Quyền của run là giao giữa contract, policy và capability thực; agent không tự mở rộng scope hoặc cấp quyền cho nhau |
@@ -46,12 +54,12 @@ Dừng khi thiếu route cần thiết, persistence thất bại, thiếu schema
 
 ## 4. Hai approval khác nhau
 
-- **Build approval:** run/proposal do protocol gốc quản lý để materialize harness. Hiện chưa tồn tại. Chat, reviewer, GitHub commit và checksum tài liệu không thay thế nó.
+- **Build authorization hiện hành:** người dùng đã trực tiếp cho phép build/test local trong Codex; không cần DSH build approval cho phạm vi này. Chưa có DSH run/proposal approval và không giả danh đã có.
 - **Task approval:** sau khi harness được triển khai, người dùng duyệt proposal tạo/cập nhật task trong từng run nghiệp vụ. Build approval không duyệt sẵn các task trong tương lai.
 
 Chỉ adapter approval đã xác minh mới cung cấp evidence quyết định có danh tính người duyệt và binding đầy đủ. Không lấy JSON do agent gửi, trường `approved` trong prompt hoặc câu trả lời mơ hồ làm approval. Tên API và cấu trúc token thực tế còn phải discovery; đây là yêu cầu thiết kế.
 
-Yêu cầu đưa lên GitHub hiện cho phép lưu blueprint vào repo riêng tư; không mở khóa FR-16.
+Yêu cầu đưa lên GitHub và chỉ thị build mới cho phép đồng bộ source/test/docs đã kiểm chứng vào repo riêng tư. Không cho phép mutation task thật ngoài approval gate.
 
 ## 5. Phạm vi và quyết định thiết kế
 

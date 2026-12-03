@@ -1,33 +1,34 @@
-# Bàn giao và bước tiếp tục
+# Bàn giao local harness
 
-Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Draft — design-only handoff
+Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local source/test handoff; real acceptance pending
 
-## 1. Đã có
+## Source và cách dùng
 
-- Contract gộp yêu cầu gốc với multi-agent, build và bàn giao.
-- Blueprint hai agent dự kiến; Executor nằm trong harness; một state writer, quyền và input/output từng pha.
-- Approval binding, invalidation, audit, recovery, partial/unknown và quy tắc conflict.
-- Discovery matrix phân biệt observed/exposed/reported/design/unknown.
-- Điều kiện cài đặt và workflow người dùng, ghi rõ chưa có ứng dụng chạy được.
-- Ma trận kiểm chứng có test case/requirement IDs; mọi test sản phẩm hiện NOT RUN.
+- src/model.mjs: schema demo, validation, canonical digest/binding.
+- src/store.mjs: SQLite run CAS, snapshot read, atomic state/audit, integrity checks.
+- src/harness.mjs: orchestration, proposal freeze, local human decision, dispatch, verification và recovery.
+- src/runtime.mjs + worker.mjs: separate deterministic worker processes, bounded JSON, timeout, minimal environment và Node permissions; SQLite module bị tắt ở worker.
+- src/adapters.mjs: fake SQLite task backend với scope/CAS/receipts; DisabledAgentTeams fail closed.
+- src/cli.mjs: CLI operator; test/*.test.mjs: test source/CLI/runtime probes local; examples/operations.json: input mẫu.
 
-## 2. Chưa có
+Làm theo [setup](setup.md) và [user guide](user-guide.md). Xem [architecture](architecture.md) cho trách nhiệm/input/output/quyền và luồng; [local-build](../evidence/local-build.md) cho bằng chứng.
 
-Source/config/test suite harness; build run/proposal/approval hợp lệ; schema/task API hiện hành; adapter agent enforce quyền; runtime verification; install smoke test và E2E người dùng. Không có bằng chứng lỗi fsync cũ đã được khắc phục.
+## Kiểm chứng và giới hạn
 
-Không có checksum hoặc Git commit nào trong bàn giao được gọi là proposal digest của run protocol. Việc push tài liệu không làm thay đổi trạng thái build blocked.
+Test local kiểm tra schema/scope/CAS, proposal/approval binding, reject/cancel/expiry, role failure/conflict, partial/unknown, mismatch, persistence lỗi, fencing, stale verifier và deny probes. Fake backend/test double không thay evidence Agent Teams thật. Clean-checkout smoke được ghi riêng trong evidence.
 
-## 3. Review và kiểm tra bàn giao
+Review độc lập phát hiện stale verification, read snapshot inconsistency, worker SQLite bypass và recovery trước commitment. Đã bổ sung regression RED→GREEN trước sửa. Review code không là user approval hoặc nghiệm thu runtime thật.
 
-Reviewer độc lập của session đã đọc blueprint và nêu hai điểm: fence coordinator khi recovery/cancel, và operation phụ thuộc trong cùng proposal. Thiết kế đã bổ sung DEC-04/05 và TC-23/24 để giới hạn V1. Đây là design review, không phải approval của người dùng, test harness hoặc bằng chứng quyền runtime. Xem [báo cáo kiểm tra tài liệu](../evidence/document-check.md).
+## Chưa là tính năng hoạt động
 
-## 4. Thứ tự tiếp tục bắt buộc
+Agent Teams task adapter, DSH run/approval service, LLM agent runtime, member/workload/deadline/priority API; dashboard; parallel agents; OS sandbox; distributed recovery; bảo vệ khỏi operator cùng OS user sửa source/DB. Không có plugin mới hoặc tracker ngoài.
 
-1. Chuyển sang session có DSH run protocol và approval route gốc. Xác định checkout đích; discovery lại task schema/CAS và runtime agent theo [capability-evidence.md](capability-evidence.md).
-2. Nếu runtime thiếu multi-agent enforceable, ghi chính xác gap. Duy trì blueprint tương thích; không giả lập SDK hoặc gọi role trong prompt là agent độc lập.
-3. Tạo run và build proposal qua protocol, gắn bản contract/blueprint cụ thể với revision/digest hợp lệ; trình người dùng duyệt qua route đó.
-4. Sau approval, materialize implementation nhỏ nhất; chạy test theo [verification-plan.md](verification-plan.md); cập nhật docs theo source/entrypoint/config thực tế.
-5. Thử cài đặt và workflow; ghi evidence riêng cho source, runtime và UAT. Bàn giao source/test/docs cùng phần còn chưa nghiệm thu và recovery state nếu có.
-6. Đồng bộ code và evidence đã lọc secret vào repository theo authorization của người dùng, giữ nguyên approval gate nghiệp vụ.
+## Tiếp tục tích hợp thật
 
-Chưa có proposal hợp lệ để người dùng duyệt build trong session này. Không yêu cầu người dùng nhắn “duyệt” tại chat để thay cho route còn thiếu.
+1. Discovery schema/CRUD/CAS/scoping/read-after-write và receipt/idempotency nếu có; lưu evidence phiên bản/API thật.
+2. Discovery approval authority người dùng và run/proposal binding thật; không dùng demo decision.
+3. Discovery agent runtime/task assignment/role enforcement; chứng minh deny paths/context isolation. Không có thì báo unsupported.
+4. Viết adapter theo API đã xác minh, bật sau readiness/permission review; mutation probe cần approval và E2E người dùng.
+5. Giữ unknown khi không thể reconcile; không invent SDK/field để lấp thiếu capability.
+
+Yêu cầu cũ dừng trước materialize đã được người dùng điều chỉnh cho build local. Lịch sử design-only ở commit 7ba1f95 và evidence/document-check.md; không còn là trạng thái source hiện tại.

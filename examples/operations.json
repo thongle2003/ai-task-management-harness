@@ -1,0 +1,20 @@
+[
+  {
+    "id": "design-login",
+    "kind": "create",
+    "payload": {
+      "title": "Thiết kế đăng nhập",
+      "description": "Xác định tiêu chí hoàn tất",
+      "status": "todo"
+    }
+  },
+  {
+    "id": "test-login",
+    "kind": "create",
+    "payload": {
+      "title": "Viết kiểm thử đăng nhập",
+      "description": "Đối chiếu yêu cầu đã xác định",
+      "status": "todo"
+    }
+  }
+]
