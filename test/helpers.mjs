@@ -11,6 +11,7 @@ export function fixture(t) {
   const path = join(dir, 'state.sqlite');
   const store = new Store(path);
   const backend = new DemoTasks(path);
-  t.after(() => { backend.close(); store.close(); rmSync(dir, { recursive: true, force: true }); });
-  return { store, backend, path };
+  const beforeClose = [];
+  t.after(async () => { for (const close of beforeClose) await close(); backend.close(); store.close(); rmSync(dir, { recursive: true, force: true }); });
+  return { store, backend, path, beforeClose };
 }
