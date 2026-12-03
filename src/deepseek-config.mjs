@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, openSync, fsyncSync, closeSync, renameSync, unlinkSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { readFileSync, writeFileSync, openSync, fsyncSync, closeSync, renameSync, unlinkSync, mkdirSync } from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { identifier, requireThat } from './model.mjs';
+import { parseDocument, isSeq } from 'yaml';
+import { digest, identifier, requireThat } from './model.mjs';
 
 export function deepseekOverlay({ repo, node, db, scope }) {
   identifier(scope);
@@ -25,22 +26,34 @@ export function deepseekPreset(options) {
 
 export function installDesktop(path, overlay) {
   const before = readFileSync(path, 'utf8');
-  const begin = '# BEGIN task-harness-mcp', end = '# END task-harness-mcp';
-  // JSON object in a YAML flow sequence can be appended as one patch entry.
-  const yamlBlock = `${begin}\n- ${JSON.stringify(overlay[0])}\n${end}\n`;
-  if (before.includes(begin)) {
-    requireThat(before.includes(yamlBlock), 'Managed integration changed; inspect/merge manually before replacing');
+  const parse = source => {
+    const document = parseDocument(source, { strict: true });
+    requireThat(document.errors.length === 0 && isSeq(document.contents), 'Invalid/unsupported YAML profile; original unchanged');
+    const rows = document.toJS({ maxAliasCount: 100 });
+    requireThat(Array.isArray(rows), 'Profile root must be a sequence');
+    return { document, rows };
+  };
+  const { document, rows } = parse(before);
+  const expected = overlay[0]?.insert?.[0];
+  requireThat(expected?.id === 'task-harness-mcp', 'Invalid integration entry');
+  const existing = rows.flatMap(row => [row, ...(Array.isArray(row?.insert) ? row.insert : [])]).filter(row => row?.id === expected.id);
+  if (existing.length) {
+    requireThat(existing.length === 1 && digest(existing[0]) === digest(expected), 'Existing integration changed/conflicts; inspect manually');
     return { changed: false, path };
   }
-  requireThat(!before.includes('task-harness-mcp'), 'Existing unmanaged integration conflicts; inspect manually');
-  requireThat(!before.trim().startsWith('['), 'Flow-style patch root requires a manual merge; refusing to overwrite');
+  requireThat(!before.includes('# BEGIN task-harness-mcp'), 'Managed marker changed/conflicts; inspect manually');
+  requireThat(!document.contents.flow, 'Flow-style patch root requires a manual merge; refusing to overwrite');
+  // DSH rewrites comments and layout; ownership is the entry id, never a comment range.
+  const candidate = `${before}${before.endsWith('\n') ? '' : '\n'}\n- ${JSON.stringify(overlay[0])}\n`;
+  const parsedCandidate = parse(candidate).rows;
+  requireThat(digest(parsedCandidate) === digest([...rows, overlay[0]]), 'Candidate profile differs from intended append');
   const backup = `${path}.task-harness-${randomUUID()}.bak`;
   const temp = `${path}.task-harness-${randomUUID()}.tmp`;
   writeFileSync(backup, before, { flag: 'wx', mode: 0o600 });
   let fd;
   try {
     fd = openSync(temp, 'wx', 0o600);
-    writeFileSync(fd, `${before}${before.endsWith('\n') ? '' : '\n'}\n${yamlBlock}`);
+    writeFileSync(fd, candidate);
     fsyncSync(fd); closeSync(fd); fd = undefined;
     requireThat(readFileSync(path, 'utf8') === before, 'Profile changed concurrently; backup retained, retry after reviewing');
     renameSync(temp, path);
@@ -59,7 +72,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const repo = fileURLToPath(new URL('..', import.meta.url));
     const db = resolve(args.db ?? join(repo, '.harness', 'deepseek-demo.sqlite'));
     const overlay = deepseekPreset({ repo, node: process.execPath, db, scope: args.scope });
-    if (args.output) { writeFileSync(resolve(args.output), `${JSON.stringify(overlay, null, 2)}\n`, { mode: 0o600 }); console.log(JSON.stringify({ output: resolve(args.output), scope: args.scope, db })); }
+    if (args.output) { mkdirSync(dirname(resolve(args.output)), { recursive: true }); writeFileSync(resolve(args.output), `${JSON.stringify(overlay, null, 2)}\n`, { mode: 0o600 }); console.log(JSON.stringify({ output: resolve(args.output), scope: args.scope, db })); }
     else console.log(JSON.stringify(installDesktop(resolve(args['install-desktop']), overlay)));
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-04",
+  "dshVersion": "0.2.2-rc.5",
+  "nodeVersion": "26.13.0",
+  "officialSourceCommit": "841f76d3c51966375ebed9b25512ebce4ac02079",
+  "transport": "stdio JSON-RPC / MCP",
+  "sdkHandshake": {
+    "serverInfo": {
+      "name": "deepseek-harness-sdk-runtime",
+      "version": "0.0.1"
+    }
+  },
+  "observedSdkCalls": [
+    {
+      "name": "mcp__task_harness__harness_tasks",
+      "arguments": {}
+    },
+    {
+      "name": "mcp__task_harness__harness_plan",
+      "arguments": {
+        "request": "DSH smoke design login; DSH smoke test login"
+      }
+    }
+  ],
+  "sdkRun": {
+    "id": "b8c13ba1-de2f-4cf4-9f98-ab31d79eaf5b",
+    "state": "awaiting_approval",
+    "proposalRevision": 1,
+    "digest": "7de5044578b3609e4f5e7f5e80cba5b17d3fad043df7f2ad7aaf9585342a7b31",
+    "taskCount": 0
+  },
+  "uiRun": {
+    "id": "76d0cc34-51f6-4c27-8a6a-e718692643de",
+    "preset": "task-harness",
+    "state": "awaiting_approval",
+    "proposalRevision": 1,
+    "digest": "111d50b5a57f4c4a4d8ab16b90b2604b7924508a52833b9842269273fd1050bf",
+    "executeWithoutApproval": "blocked",
+    "taskCount": 0
+  },
+  "desktop": {
+    "presetInstalled": true,
+    "backupCreated": true,
+    "installTimeOriginalPrefixPreserved": true,
+    "restartRequired": true,
+    "existingSessionsNotRestarted": true
+  },
+  "realAgentTeamsMutation": "NOT RUN; disabled",
+  "realMultiAgentAcceptance": "NOT RUN; internal demo workers deterministic"
+}

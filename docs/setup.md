@@ -2,21 +2,24 @@
 
 Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local demo implemented; xem evidence cho phạm vi đã chạy
 
+Để dùng qua DeepSeek Harness, xem [hướng dẫn tích hợp](deepseek-harness.md). MCP transport/preset đã được kiểm chứng trên DSH 0.2.2-rc.5; task backend thật vẫn disabled. CLI dưới đây vẫn là local demo authority.
+
 ## Prerequisites
 
 - Node.js 26+ có node:sqlite và network permission controls. Đã chạy trên Node 26.13.0 / SQLite 3.54.0 / Windows.
 - Git và quyền đọc repository private nếu clone từ GitHub.
-- Quyền tạo/ghi SQLite trong thư mục dữ liệu. Không cần package bên ngoài, API key hoặc Agent Teams credential cho demo.
+- Quyền tạo/ghi SQLite trong thư mục dữ liệu. Dependency yaml 2.9.1 được pin trong package-lock.json để kiểm tra profile DeepSeek; không cần API key hoặc Agent Teams credential cho demo.
 
 ~~~powershell
 git clone https://github.com/thongle2003/ai-task-management-harness.git
 Set-Location ai-task-management-harness
 node --version
+npm.cmd ci --ignore-scripts
 npm.cmd test
 node src/cli.mjs doctor --mode demo
 ~~~
 
-Không cần npm install: package không có dependency hoặc install hook. Shell khác có thể dùng npm test; Windows/PowerShell là cấu hình đã kiểm tra. Báo cáo [local-build](../evidence/local-build.md) ghi rõ clone/test nào thực sự đã chạy.
+Chạy npm ci --ignore-scripts để cài đúng lockfile, không chạy install hook. Shell khác có thể dùng npm test; Windows/PowerShell là cấu hình đã kiểm tra. [Local-build](../evidence/local-build.md) là evidence baseline trước dependency YAML; [DeepSeek integration](../evidence/deepseek-integration.md) ghi clean-checkout hiện hành.
 
 Readiness thành công khi exit code 0 và JSON có ready=true, mode=demo, worker PID, schema demo-task-v1. Doctor thực sự khởi chạy worker permission-restricted, không ghi task demo.
 

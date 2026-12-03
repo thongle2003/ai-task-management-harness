@@ -1,16 +1,21 @@
 # AI Task Management Harness
 
-Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Runnable local demo; real integrations disabled
+Version: 0.3-integration | Owner: thongle2003 | Date: 2026-12-04 | Status: DeepSeek MCP integration tested; task backend remains local demo
 
 Harness đã có source, CLI và test cho proposal → review → người dùng duyệt → execute → read-back verification. State, audit và receipt được lưu trong SQLite để kiểm tra và khôi phục.
 
-**Đây là bản local dùng fake task backend và worker mô phỏng xác định. Chưa tích hợp Agent Teams, DSH approval service hoặc LLM/Agent Teams multi-agent runtime.** Adapter thật chưa xác minh bị vô hiệu hóa. Người dùng đã cho phép build/test trong Codex; thao tác ghi task thật vẫn cần approval hợp lệ của runtime đích.
+**Đây là bản local dùng fake task backend và worker mô phỏng xác định. DeepSeek Harness đã gọi được harness qua MCP và có preset riêng; chưa tích hợp Agent Teams task storage, DSH task approval service hoặc LLM/Agent Teams multi-agent runtime.** Adapter task thật chưa xác minh bị vô hiệu hóa. Thao tác ghi task thật vẫn cần approval hợp lệ của runtime đích.
+
+## Dùng trong DeepSeek Harness
+
+Đã chạy SDK và Web UI trên DSH 0.2.2-rc.5: model đọc task/lập proposal thật qua MCP, execute chưa duyệt bị chặn và không tạo task. Preset **Task harness** chỉ có MCP tools, không có shell hoặc tool duyệt. Xem [cài đặt và sử dụng DeepSeek](docs/deepseek-harness.md) cùng [runtime evidence](evidence/deepseek-integration.md).
 
 ## Chạy thử
 
-Cần Node.js 26+; bản đã kiểm tra là 26.13.0 trên Windows. Không có dependency ngoài, không cần npm install.
+Cần Node.js 26+; bản đã kiểm tra là 26.13.0 trên Windows. Một dependency được pin trong lockfile: yaml 2.9.1, dùng để kiểm tra profile DeepSeek trước khi sửa.
 
 ~~~powershell
+npm.cmd ci --ignore-scripts
 npm.cmd test
 node src/cli.mjs doctor --mode demo
 $draft = node src/cli.mjs plan --mode demo --scope demo-team --request "Thiết kế đăng nhập; Viết kiểm thử đăng nhập" | ConvertFrom-Json
@@ -34,6 +39,7 @@ Approval là quyết định riêng của operator đang dùng CLI local, chỉ 
 | Tài liệu | Nội dung |
 |---|---|
 | [Cài đặt](docs/setup.md) | Prerequisites, cấu hình local, readiness và giới hạn |
+| [DeepSeek Harness](docs/deepseek-harness.md) | Preset, MCP, duyệt ngoài agent và kết quả SDK/UI thật |
 | [Sử dụng](docs/user-guide.md) | Lệnh thực, xem/sửa proposal, duyệt/từ chối/hủy và recovery |
 | [Kiến trúc và role](docs/architecture.md) | Input/output, quyền, điều phối và approval gate |
 | [Contract](docs/contract.md) | Yêu cầu gốc và thay đổi điều kiện build do người dùng cho phép |

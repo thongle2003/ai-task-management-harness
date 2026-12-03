@@ -2,6 +2,8 @@
 
 Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local verification; real integrations NOT RUN
 
+Historical baseline: this report describes commit e142395 and the earlier 42-test dependency-free local build. Current DeepSeek integration adds a pinned YAML parser and transport tests; see [deepseek-integration.md](deepseek-integration.md) for current verification. Baseline claims below apply to that earlier source only.
+
 ## Authorization and scope
 
 User explicitly allowed source/test builds in Codex without DSH build protocol, fake adapters for tests, and required unverified real adapters stay disabled. Real task mutations still require valid approval. All writes in this verification are fake task data in temporary/local SQLite.

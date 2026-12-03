@@ -2,6 +2,10 @@
 
 Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local tests implemented; real runtime acceptance NOT RUN
 
+## DeepSeek transport bổ sung
+
+MCP và generator/preset có test riêng trong test/mcp.test.mjs và test/deepseek-config.test.mjs. Các ca kiểm tra authority không có approve/admin tool, fixed scope/db/mode, execute thiếu approval, temp-backend approved path, UTF-8 chunking, invalid frames, backup/idempotence/conflict và output directory sạch. [DeepSeek evidence](../evidence/deepseek-integration.md) ghi SDK/UI model tool call thật và guard bị chặn. Đây là nghiệm thu transport/preset, không đổi trạng thái NOT RUN của real Agent Teams task storage/approval/native multi-agent trong bảng gốc.
+
 Các tên test bên dưới nằm trong test/core.test.mjs, harness.test.mjs, runtime.test.mjs và cli.test.mjs. Chạy npm.cmd test để lấy số liệu hiện hành; [local-build](../evidence/local-build.md) ghi command/môi trường và kết quả đã chạy. Fake backend được ghi SQLite thật nhưng không là Agent Teams.
 
 | TC | Req | Bằng chứng local đã chạy | Real runtime |

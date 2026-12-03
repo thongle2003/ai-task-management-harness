@@ -4,6 +4,8 @@ Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local build
 
 ## Cập nhật sau authorization build local
 
+Sau lần tích hợp tiếp theo, DSH 0.2.2-rc.5 thật đã initialize SDK và model gọi MCP harness_tasks/harness_plan; Web UI với preset riêng đã thử execute chưa duyệt và bị chặn. [Bằng chứng DeepSeek](../evidence/deepseek-integration.md) bổ sung kết quả này. Vì vậy thiếu SDK transport trước đây đã được giải quyết; thiếu Agent Teams task/approval integration và native multi-agent acceptance vẫn giữ nguyên.
+
 Source/test đã được materialize theo chỉ thị mới của người dùng. [Local build evidence](../evidence/local-build.md) và [verification matrix](verification-plan.md) thay trạng thái design-only trước đây. Node 26.13.0/SQLite 3.54.0 được probe thật; process worker demo với permission-deny tests đã chạy. Builtin SQLite phải bị tắt riêng ở worker vì fs permission không chặn module này trên bản Node đã kiểm tra.
 
 Các hàng E-01..13 dưới đây là discovery lịch sử trước build. Sự thiếu DSH route chỉ chặn nghiệm thu integration thật, không còn chặn source/test local đã được cho phép. Coordination tool của chat không được nhúng làm SDK sản phẩm; source chỉ có deterministic process runtime demo. Chưa có Agent Teams task/API hoặc real approval evidence.

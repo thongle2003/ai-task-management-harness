@@ -2,6 +2,8 @@
 
 Version: 0.2-local | Owner: thongle2003 | Date: 2026-12-04 | Status: Local source/test handoff; real acceptance pending
 
+Bổ sung tích hợp: src/mcp.mjs cung cấp tool plane giới hạn và src/deepseek-config.mjs tạo/cài preset riêng. [DeepSeek guide](deepseek-harness.md) và [evidence](../evidence/deepseek-integration.md) ghi SDK/UI calls thật; preset Desktop đã cài nhưng app chưa restart. Task backend/approval thật của Agent Teams và native multi-agent acceptance vẫn chưa được bật.
+
 ## Source và cách dùng
 
 - src/model.mjs: schema demo, validation, canonical digest/binding.
