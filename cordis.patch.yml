@@ -1,0 +1,4 @@
+- insert:
+    - id: task-management-harness-team
+      name: ai-task-management-harness
+      config: {}

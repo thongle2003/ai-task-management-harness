@@ -1,6 +1,6 @@
 {
   "name": "ai-task-management-harness",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,9 +11,20 @@
     "start": "node src/cli.mjs",
     "setup:deepseek": "node src/demo.mjs setup",
     "demo:info": "node src/demo.mjs info",
-    "demo:review": "node src/demo.mjs review"
+    "demo:review": "node src/demo.mjs review",
+    "test:agent-teams": "node --test plugins/agent-teams/test/*.test.mjs"
   },
   "dependencies": {
     "yaml": "2.9.1"
+  },
+  "description": "Approval-gated task planning and verification for DeepSeek Agent Teams",
+  "exports": {
+    ".": "./plugins/agent-teams/src/bundle.mjs",
+    "./locale/*.json": "./plugins/agent-teams/locale/*.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   }
 }

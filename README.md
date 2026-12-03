@@ -4,9 +4,17 @@ Version: 0.4-demo | Owner: thongle2003 | Date: 2026-12-04 | Status: DeepSeek MCP
 
 Harness đã có source, CLI và test cho proposal → review → người dùng duyệt → execute → read-back verification. State, audit và receipt được lưu trong SQLite để kiểm tra và khôi phục.
 
-**Đây là bản local dùng fake task backend và worker mô phỏng xác định. DeepSeek Harness đã gọi được harness qua MCP và có preset riêng; chưa tích hợp Agent Teams task storage, DSH task approval service hoặc LLM/Agent Teams multi-agent runtime.** Adapter task thật chưa xác minh bị vô hiệu hóa. Thao tác ghi task thật vẫn cần approval hợp lệ của runtime đích.
+Bản demo MCP dùng kho task mô phỏng cục bộ. Plugin Agent Teams là preset riêng sử dụng dịch vụ Team, Reviewer và xác nhận của DeepSeek.
 
-## Dùng trong DeepSeek Harness
+## Cài plugin Agent Teams trong DeepSeek Desktop
+
+1. Mở **Plugins → Add plugin** và nhập `https://github.com/thongle2003/ai-task-management-harness.git`.
+2. Chọn **Official npm registry**, sau đó bấm **Install → Enable now**.
+3. Mở phiên mới và chọn **Task Management (Agent Teams)**.
+
+Preset dùng Reviewer riêng, chờ phê duyệt trước khi ghi và xác minh kết quả trong Agent Teams. Xem [hướng dẫn plugin](plugins/agent-teams/README.md) để chạy luồng thử.
+
+## Dùng preset MCP trong DeepSeek Harness
 
 Demo AI Task Management: [kịch bản trình bày và hỏi đáp](docs/demo-presentation.md).
 
