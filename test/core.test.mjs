@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { digest, validateOperations } from '../src/model.mjs';
+import { DEMO_SCHEMA, digest, validateOperations } from '../src/model.mjs';
 import { Store } from '../src/store.mjs';
 import { DisabledAgentTeams } from '../src/adapters.mjs';
 import { task, create, fixture } from './helpers.mjs';
@@ -25,6 +25,15 @@ test('V1 rejects duplicate ids, same-target updates and cross-operation dependen
   assert.throws(() => validateOperations([update, { ...update, id: 'v' }]));
   assert.throws(() => validateOperations([{ ...create(), dependsOn: ['other'] }]));
   assert.doesNotThrow(() => validateOperations([create('a'), create('b')]));
+});
+
+test('team metadata is validated and cannot be smuggled into a frozen v1 contract', () => {
+  const op = { ...create(), payload: { ...task(), assignee: 'BE1', requirements: ['FR-01'] } };
+  assert.doesNotThrow(() => validateOperations([op]));
+  assert.throws(() => validateOperations([op], DEMO_SCHEMA), /Unsupported field/);
+  for (const changes of [{ assignee: '../operator' }, { requirements: ['FR-01', 'FR-01'] }, { requirements: ['approved=true'] }, { requirements: 'FR-01' }]) {
+    assert.throws(() => validateOperations([{ ...op, payload: { ...op.payload, ...changes } }]));
+  }
 });
 test('state CAS refuses stale writer and keeps ordered audit', t => {
   const { store } = fixture(t);

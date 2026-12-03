@@ -1,5 +1,5 @@
 // Shipped deterministic demonstration workers. No LLM, dynamic code or backend tools.
-import { DEMO_SCHEMA, digest, requireThat, text, validateOperations } from './model.mjs';
+import { digest, knownSchema, requireThat, text, validateOperations } from './model.mjs';
 
 try {
   let input = '';
@@ -12,13 +12,13 @@ try {
   switch (process.argv[2]) {
     case 'plan': {
       text(context.request, 'request');
-      requireThat(digest(context.schema) === digest(DEMO_SCHEMA), 'Unsupported demo schema');
+      requireThat(knownSchema(context.schema), 'Unsupported demo schema');
       const operations = context.operations ?? context.request.split(/[;\n]/u).map(s => s.trim()).filter(Boolean).map((s, i) => ({ id: `task-${i + 1}`, kind: 'create', payload: { title: s.slice(0, 300), description: s, status: 'todo' } }));
-      output = { operations: validateOperations(operations), missing: [] };
+      output = { operations: validateOperations(operations, context.schema), missing: [] };
       break;
     }
     case 'review':
-      validateOperations(context.content.operations);
+      validateOperations(context.content.operations, context.content.schema);
       output = { verdict: 'pass', contentDigest: digest(context.content), findings: [] };
       break;
     case 'verify':

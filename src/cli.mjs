@@ -6,7 +6,7 @@ import { Store } from './store.mjs';
 import { DemoTasks } from './adapters.mjs';
 import { DemoProcessRuntime } from './runtime.mjs';
 import { Harness } from './harness.mjs';
-import { DEMO_SCHEMA, identifier, requireThat } from './model.mjs';
+import { DEMO_SCHEMA, TEAM_SCHEMA, identifier, requireThat } from './model.mjs';
 
 let store, backend;
 const print = value => process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -39,7 +39,7 @@ try {
     switch (command) {
       case 'doctor': {
         const probe = await runtime.invoke('plan', { request: 'Readiness probe', schema: DEMO_SCHEMA });
-        result = { ready: true, mode: 'demo', node: process.versions.node, sqlite: 'built-in, FULL synchronous', workerProbe: probe.identity, schema: DEMO_SCHEMA, realAdapters: 'disabled', database: path };
+        result = { ready: true, mode: 'demo', node: process.versions.node, sqlite: 'built-in, FULL synchronous', workerProbe: probe.identity, schema: DEMO_SCHEMA, supportedSchemas: [DEMO_SCHEMA, TEAM_SCHEMA], realAdapters: 'disabled', database: path };
         break;
       }
       case 'plan': result = await harness.plan({ ...request(), scope: args.scope }); break;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hostname, userInfo } from 'node:os';
-import { DEMO_SCHEMA, copy, digest, exactKeys, frozenDigest, identifier, requireThat, text, validateOperations } from './model.mjs';
+import { DEMO_SCHEMA, copy, digest, exactKeys, frozenDigest, identifier, knownSchema, operationSchema, requireThat, text, validateOperations } from './model.mjs';
 import { DisabledAgentTeams, NotAppliedError } from './adapters.mjs';
 
 const CONTRACT = 'codex-demo-v1', POLICY = 'scoped-demo-v1';
@@ -24,9 +24,9 @@ export class Harness {
     const p = run.proposal;
     requireThat(p && frozenDigest(p) === p.digest, 'Proposal digest invalid');
     requireThat(p.review.contentDigest === digest(p.content), 'Review binding invalid');
-    requireThat(p.content.contract === CONTRACT && p.content.policy === POLICY && digest(p.content.schema) === digest(DEMO_SCHEMA), 'Contract/schema/policy stale');
+    requireThat(p.content.contract === CONTRACT && p.content.policy === POLICY && knownSchema(p.content.schema), 'Contract/schema/policy stale');
     requireThat(p.content.backend === this.backend.kind && p.content.runtime === this.runtime.kind && p.content.scope === run.scope, 'Capability/scope stale');
-    validateOperations(p.content.operations);
+    validateOperations(p.content.operations, p.content.schema);
   }
   #approval(run) {
     this.#binding(run);
@@ -74,7 +74,8 @@ export class Harness {
   async #prepare(id, request, operations) {
     try {
       if (operations !== undefined) validateOperations(operations);
-      const input = { request, schema: DEMO_SCHEMA, ...(operations === undefined ? {} : { operations }) };
+      const schema = operations === undefined ? DEMO_SCHEMA : operationSchema(operations);
+      const input = { request, schema, ...(operations === undefined ? {} : { operations }) };
       const planner = await this.#invoke(id, 'plan', input);
       exactKeys(planner.output, ['operations', 'missing']);
       requireThat(Array.isArray(planner.output.missing) && planner.output.missing.every(v => typeof v === 'string'), 'Invalid missing information');
@@ -84,13 +85,13 @@ export class Harness {
         run.state = 'needs_input'; run.missing = planner.output.missing;
         return this.#save(run, 'proposal.needs_input');
       }
-      const ops = validateOperations(planner.output.operations);
+      const ops = validateOperations(planner.output.operations, schema);
       const preconditions = ops.filter(o => o.kind === 'update').map(o => {
         const current = this.backend.get(run.scope, o.taskId);
         requireThat(current && current.revision === o.expectedRevision, 'Update target revision missing/stale/outside scope');
         return { taskId: o.taskId, revision: current.revision, payloadDigest: digest(current.payload) };
       });
-      const content = { contract: CONTRACT, policy: POLICY, schema: DEMO_SCHEMA, backend: this.backend.kind, runtime: this.runtime.kind, scope: run.scope, request, operations: ops, preconditions };
+      const content = { contract: CONTRACT, policy: POLICY, schema, backend: this.backend.kind, runtime: this.runtime.kind, scope: run.scope, request, operations: ops, preconditions };
       run.state = 'reviewing'; this.#save(run, 'review.started');
       const review = await this.#invoke(id, 'review', { content });
       exactKeys(review.output, ['verdict', 'contentDigest', 'findings']);

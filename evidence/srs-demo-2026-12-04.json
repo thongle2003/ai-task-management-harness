@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-04",
+  "sourceBaseCommit": "ee72f44",
+  "sourceChanges": "working tree, not committed",
+  "node": "26.14.0",
+  "automatedTests": {
+    "passed": 62,
+    "failed": 0,
+    "command": "npm.cmd test"
+  },
+  "postDoctorChangeCliTests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "doctor": {
+    "ready": true,
+    "supportedSchemas": [
+      "demo-task-v1",
+      "demo-task-v2"
+    ],
+    "realAdapters": "disabled"
+  },
+  "desktopSetup": {
+    "installed": true,
+    "changed": false,
+    "preset": "Task harness",
+    "scope": "srs-demo-20261204"
+  },
+  "reviewConsole": {
+    "url": "http://127.0.0.1:4317",
+    "loopbackOnly": true,
+    "humanDecisionForm": true,
+    "modelApprovalTool": false,
+    "browserFormFix": "Referrer-Policy same-origin preserves same-origin POST Origin; real browser approval observed successfully after initial Origin rejection"
+  },
+  "liveDeepSeek": {
+    "surface": "installed Desktop application",
+    "modelDisplay": "deepseek v4",
+    "runId": "d55c144d-b4b6-4aaa-8e14-77c9f394228c",
+    "proposalRevision": 1,
+    "proposalDigest": "a004a02700634c48d1f02b1604f99e30a5bb7016aa4437e5a82fd17593d46c62",
+    "schema": "demo-task-v2",
+    "state": "completed",
+    "taskCount": 20,
+    "assigneeCounts": {
+      "BE1": 4,
+      "BE2": 4,
+      "BE3": 4,
+      "FE1": 4,
+      "FE2": 4
+    },
+    "requirementIdCount": 43,
+    "payloadMatchesExample": true,
+    "auditValid": true,
+    "approval": {
+      "decision": "approve",
+      "authority": "demo-local-os",
+      "route": "local operator browser form after explicit user confirmation in Codex"
+    },
+    "backendTasks": 20,
+    "unapprovedExecute": "DeepSeek UI reported human approval required; independent DB read confirmed approval=null, all actions pending, zero backend tasks",
+    "approvedExecution": "completed with 20/20 verified actions in installed DeepSeek Desktop",
+    "verifiedActions": 20,
+    "allReceipts": true,
+    "allReadBackMatch": true,
+    "auditEvents": 56,
+    "summaryCorrection": "Model initially miscounted requirement IDs as 26. Backend has 43. MCP harness_tasks now adds a computed summary content block. Confirmed in installed Desktop: final response used the computed 43-ID count.",
+    "computedSummaryConfirmedInDesktop": {
+      "taskCount": 20,
+      "byAssignee": {
+        "BE1": 4,
+        "BE2": 4,
+        "BE3": 4,
+        "FE1": 4,
+        "FE2": 4
+      },
+      "byStatus": {
+        "todo": 20
+      },
+      "requirementCount": 43
+    }
+  },
+  "limits": [
+    "Local SQLite demo only; assignee IDs are not authenticated external accounts",
+    "Internal Planner/Assurance are deterministic worker processes, not two LLM agents",
+    "Requirement IDs mapped into backlog are not Student Record System acceptance results"
+  ],
+  "postSummaryChangeMcpTests": {
+    "passed": 8,
+    "failed": 0
+  }
+}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
+import { readFileSync } from 'node:fs';
 import { fixture } from './helpers.mjs';
 import { Harness } from '../src/harness.mjs';
 import { DemoProcessRuntime } from '../src/runtime.mjs';
@@ -105,4 +106,52 @@ test('invalid JSON-RPC values do not terminate the MCP server', async t => {
   assert.equal(frames[0].error.code,-32600);
   assert.equal(frames[1].error.code,-32600);
   assert.equal(frames[2].result.serverInfo.name,'ai-task-management-harness');
+});
+
+test('structured SRS planning preserves punctuation, 20 assignments and all 43 requirement IDs', async t => {
+  const { path, beforeClose, backend } = fixture(t);
+  const call = connect(beforeClose, path);
+  await call('initialize');
+  const input = JSON.parse(readFileSync(new URL('../examples/srs-team.json', import.meta.url), 'utf8'));
+  input.tasks[0].description += '; keep this semicolon\nand this newline inside the same task';
+  const result = await call('tools/call', { name: 'harness_plan', arguments: input });
+  assert.equal(result.result.isError, false);
+  const run = parse(result);
+  assert.equal(run.state, 'awaiting_approval');
+  assert.equal(run.proposal.content.schema.id, 'demo-task-v2');
+  const payloads = run.proposal.content.operations.map(op => op.payload);
+  assert.deepEqual(payloads, input.tasks);
+  for (const member of ['BE1', 'BE2', 'BE3', 'FE1', 'FE2']) assert.equal(payloads.filter(p => p.assignee === member).length, 4);
+  assert.equal(new Set(payloads.flatMap(p => p.requirements)).size, 43);
+  assert.equal(backend.list('deepseek-test').length, 0);
+  for (const arguments_ of [{ ...input, operations: [] }, { ...input, approved: true }, { ...input, tasks: [{ ...input.tasks[0], admin: true }] }, { ...input, tasks: Array(21).fill(input.tasks[0]) }]) {
+    assert.equal((await call('tools/call', { name: 'harness_plan', arguments: arguments_ })).result.isError, true);
+  }
+});
+
+test('structured create and revision-checked update persist and verify assignee and requirement metadata', async t => {
+  const { path, store, backend, beforeClose } = fixture(t);
+  const call = connect(beforeClose, path);
+  await call('initialize');
+  const operator = new Harness({ store, backend, runtime: new DemoProcessRuntime() });
+  const payload = { title: 'Student CRUD', description: 'Input; output\nvalidation', status: 'todo', assignee: 'BE2', requirements: ['FR-05', 'FR-06'] };
+  const run = parse(await call('tools/call', { name: 'harness_plan', arguments: { request: 'Create assigned demo task', tasks: [payload] } }));
+  operator.decide(run.id, { decision: 'approve', revision: run.proposal.revision, digest: run.proposal.digest });
+  const completed = parse(await call('tools/call', { name: 'harness_execute', arguments: { runId: run.id } }));
+  assert.equal(completed.state, 'completed');
+  assert.equal(completed.actions[0].status, 'verified');
+  const taskResponse = await call('tools/call', { name: 'harness_tasks', arguments: {} });
+  const [task] = parse(taskResponse);
+  assert.deepEqual(JSON.parse(taskResponse.result.content[1].text).summary, { taskCount: 1, byAssignee: { BE2: 1 }, byStatus: { todo: 1 }, requirementCount: 2, requirementIds: ['FR-05', 'FR-06'] });
+  assert.deepEqual(task.payload, payload);
+  const updated = { ...payload, assignee: 'BE1', status: 'doing' };
+  const next = parse(await call('tools/call', { name: 'harness_plan', arguments: { request: 'Change assignment and progress', operations: [{ id: 'update-student', kind: 'update', taskId: task.id, expectedRevision: task.revision, payload: updated }] } }));
+  assert.equal(next.state, 'awaiting_approval');
+  assert.equal((await call('tools/call', { name: 'harness_execute', arguments: { runId: next.id } })).result.isError, true);
+  operator.decide(next.id, { decision: 'approve', revision: next.proposal.revision, digest: next.proposal.digest });
+  const final = parse(await call('tools/call', { name: 'harness_execute', arguments: { runId: next.id } }));
+  assert.equal(final.state, 'completed');
+  assert.deepEqual(backend.get('deepseek-test', task.id).payload, updated);
+  assert.equal(backend.get('deepseek-test', task.id).revision, 2);
+  assert.equal(backend.list('deepseek-test').length, 1);
 });

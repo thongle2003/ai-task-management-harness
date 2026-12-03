@@ -1,0 +1,252 @@
+{
+  "request": "Student Record System theo SRS: 3 BE (BE1, BE2, BE3) và 2 FE (FE1, FE2), mỗi người 4 task. C/C++ menu-driven application. Chỉ local demo.",
+  "tasks": [
+    {
+      "title": "SRS-01 Auth C/C++ cho Admin, Faculty, Student",
+      "description": "AC: UT login đúng thành công, credentials sai hoặc rỗng bị từ chối và được nhập lại.",
+      "status": "todo",
+      "assignee": "BE1",
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "SR-01"
+      ]
+    },
+    {
+      "title": "SRS-02 RBAC trong auth.cpp",
+      "description": "AC: backend chặn thao tác trái vai trò, Student chỉ đọc record của mình.",
+      "status": "todo",
+      "assignee": "BE1",
+      "requirements": [
+        "FR-03",
+        "FR-07",
+        "FR-08",
+        "NFR-08",
+        "NFR-12",
+        "SR-02"
+      ]
+    },
+    {
+      "title": "SRS-03 Khung module C/C++ và build",
+      "description": "AC: compiler chuẩn build được, auth/validation/student/grades/attendance/storage tách module tái sử dụng.",
+      "status": "todo",
+      "assignee": "BE1",
+      "requirements": [
+        "MTR-01",
+        "MTR-04",
+        "NFR-05",
+        "NFR-09"
+      ]
+    },
+    {
+      "title": "SRS-04 Validation nghiệp vụ",
+      "description": "AC: required fields sai/rỗng không được lưu, có kết quả lỗi để UI nhập lại, runtime không crash.",
+      "status": "todo",
+      "assignee": "BE1",
+      "requirements": [
+        "FR-20",
+        "FR-21",
+        "NFR-04"
+      ]
+    },
+    {
+      "title": "SRS-05 Student CRUD và ID duy nhất",
+      "description": "AC: đủ thông tin student, chỉ Admin thêm/sửa/xóa, ID trùng bị chặn, cancel không đổi dữ liệu.",
+      "status": "todo",
+      "assignee": "BE2",
+      "requirements": [
+        "FR-05",
+        "FR-06",
+        "FR-10",
+        "FR-11",
+        "NFR-03",
+        "MTR-03"
+      ]
+    },
+    {
+      "title": "SRS-06 Search/filter backend",
+      "description": "AC: tìm ID/tên, lọc course/department/semester đúng quyền, xử lý no-match và tiêu chí rỗng/sai.",
+      "status": "todo",
+      "assignee": "BE2",
+      "requirements": [
+        "FR-09",
+        "FR-18",
+        "FR-19"
+      ]
+    },
+    {
+      "title": "SRS-07 Persistent storage",
+      "description": "AC: save/load và restart giữ dữ liệu, lỗi file không làm mất dữ liệu đã lưu, định dạng storage cần thống nhất.",
+      "status": "todo",
+      "assignee": "BE2",
+      "requirements": [
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "MTR-02",
+        "NFR-07",
+        "NFR-11"
+      ]
+    },
+    {
+      "title": "SRS-08 Backup/recovery",
+      "description": "AC: backup fixture và restore khôi phục đúng IDs/grades/attendance, phát hiện bản backup lỗi và giữ dữ liệu hợp lệ.",
+      "status": "todo",
+      "assignee": "BE2",
+      "requirements": [
+        "NFR-06",
+        "NFR-07"
+      ]
+    },
+    {
+      "title": "SRS-09 Grades module",
+      "description": "AC: Faculty ghi/sửa/xem, Student chỉ xem grades mình, báo student/subject thiếu, miền marks hợp lệ cần thống nhất.",
+      "status": "todo",
+      "assignee": "BE3",
+      "requirements": [
+        "FR-12",
+        "FR-13",
+        "FR-14"
+      ]
+    },
+    {
+      "title": "SRS-10 Attendance module",
+      "description": "AC: Faculty ghi/sửa/xem, Student chỉ xem attendance mình, từ chối ID thiếu hoặc giá trị sai, miền attendance cần thống nhất.",
+      "status": "todo",
+      "assignee": "BE3",
+      "requirements": [
+        "FR-15",
+        "FR-16",
+        "FR-17"
+      ]
+    },
+    {
+      "title": "SRS-11 Performance/scale tests",
+      "description": "AC: add/search/update/view tối đa 2 giây với 1000 students, ghi môi trường và đo lặp, kiểm tra storage khi tăng records.",
+      "status": "todo",
+      "assignee": "BE3",
+      "requirements": [
+        "NFR-02",
+        "NFR-11"
+      ]
+    },
+    {
+      "title": "SRS-12 Domain integration và RTM tests",
+      "description": "AC: UT/FT/ST/AT kiểm tra invalid input, quyền và persistence sau restart.",
+      "status": "todo",
+      "assignee": "BE3",
+      "requirements": [
+        "FR-12",
+        "FR-13",
+        "FR-14",
+        "FR-15",
+        "FR-16",
+        "FR-17",
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "NFR-03",
+        "NFR-04"
+      ]
+    },
+    {
+      "title": "SRS-13 Login/main menu C/C++",
+      "description": "AC: 3 role có menu đúng quyền, login sai/rỗng có thông báo và retry, thoát an toàn.",
+      "status": "todo",
+      "assignee": "FE1",
+      "requirements": [
+        "FR-01",
+        "FR-04",
+        "FR-25",
+        "NFR-01",
+        "NFR-10"
+      ]
+    },
+    {
+      "title": "SRS-14 Admin add/update forms dạng menu",
+      "description": "AC: nhập đủ student fields, báo ID trùng/input sai, cancel trước save/update giữ dữ liệu cũ.",
+      "status": "todo",
+      "assignee": "FE1",
+      "requirements": [
+        "FR-05",
+        "FR-06",
+        "FR-10",
+        "FR-20",
+        "FR-21"
+      ]
+    },
+    {
+      "title": "SRS-15 Admin delete confirmation",
+      "description": "AC: tìm student, xác nhận mới xóa, cancel giữ record, ID không có trả thông báo rõ.",
+      "status": "todo",
+      "assignee": "FE1",
+      "requirements": [
+        "FR-11",
+        "NFR-10"
+      ]
+    },
+    {
+      "title": "SRS-16 Search/filter và record views",
+      "description": "AC: Admin/Faculty thấy kết quả đúng quyền, no-match và filter sai có thông báo nhất quán.",
+      "status": "todo",
+      "assignee": "FE1",
+      "requirements": [
+        "FR-07",
+        "FR-08",
+        "FR-09",
+        "FR-18",
+        "FR-19"
+      ]
+    },
+    {
+      "title": "SRS-17 Faculty grades menu",
+      "description": "AC: ghi/sửa/xem grades nối BE3, subject/student không có và marks sai được báo và nhập lại.",
+      "status": "todo",
+      "assignee": "FE2",
+      "requirements": [
+        "FR-12",
+        "FR-13",
+        "FR-14",
+        "FR-21"
+      ]
+    },
+    {
+      "title": "SRS-18 Faculty attendance menu",
+      "description": "AC: ghi/sửa/xem attendance nối BE3, ID không có hoặc giá trị sai được báo và nhập lại.",
+      "status": "todo",
+      "assignee": "FE2",
+      "requirements": [
+        "FR-15",
+        "FR-16",
+        "FR-17",
+        "FR-21"
+      ]
+    },
+    {
+      "title": "SRS-19 Student self-service views",
+      "description": "AC: Student chỉ xem profile/grades/attendance của chính mình, không hiện thao tác sửa hoặc dữ liệu người khác.",
+      "status": "todo",
+      "assignee": "FE2",
+      "requirements": [
+        "FR-07",
+        "FR-14",
+        "FR-17",
+        "NFR-12"
+      ]
+    },
+    {
+      "title": "SRS-20 UX và menu E2E tests",
+      "description": "AC: smoke 3 role, prompts nhất quán, invalid/retry/cancel/no-match/exit không crash.",
+      "status": "todo",
+      "assignee": "FE2",
+      "requirements": [
+        "FR-04",
+        "FR-21",
+        "FR-25",
+        "NFR-01",
+        "NFR-04",
+        "NFR-10"
+      ]
+    }
+  ]
+}

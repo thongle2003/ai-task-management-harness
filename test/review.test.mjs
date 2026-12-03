@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { request } from 'node:http';
+import { fixture } from './helpers.mjs';
+import { Harness } from '../src/harness.mjs';
+import { DemoProcessRuntime } from '../src/runtime.mjs';
+import { startReviewServer } from '../src/review.mjs';
+
+test('operator review requires an exact same-origin, token-bound decision and never executes tasks itself', async t => {
+  const { path, store, backend, beforeClose } = fixture(t);
+  const harness = new Harness({ store, backend, runtime: new DemoProcessRuntime() });
+  const run = await harness.plan({ scope: 'demo', request: 'Human reviewed task', operations: [{ id: 'x', kind: 'create', payload: { title: '<img src=x onerror=alert(1)>', description: 'Untrusted <script>text</script>', status: 'todo', assignee: 'BE1', requirements: ['FR-01'] } }] });
+  const review = await startReviewServer({ db: path, scope: 'demo', port: 0 });
+  beforeClose.push(() => review.close());
+  const health = await fetch(review.url + '/health').then(r => r.json());
+  assert.deepEqual(health, { ready: true, mode: 'demo', scope: 'demo' });
+  const response = await fetch(review.url + '/runs/' + run.id);
+  const html = await response.text();
+  assert.match(html, /&lt;img/);
+  assert.doesNotMatch(html, /<script>|<img src=x/);
+  assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
+  const csrf = html.match(/name="csrf" value="([a-f0-9]+)"/)[1];
+  const values = { runId: run.id, revision: String(run.proposal.revision), digest: run.proposal.digest, decision: 'approve', csrf };
+  const post = (input, origin = review.url) => fetch(review.url + '/decision', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(origin ? { Origin: origin } : {}) }, body: new URLSearchParams(input), redirect: 'manual' });
+  assert.equal((await post(values, null)).status, 403);
+  assert.equal((await post(values, 'https://evil.example')).status, 403);
+  assert.equal((await post({ ...values, csrf: '0'.repeat(64) })).status, 403);
+  assert.equal((await post({ ...values, decision: 'reject' })).status, 403);
+  assert.equal(store.get(run.id).state, 'awaiting_approval');
+  assert.equal((await post(values)).status, 303);
+  assert.equal(store.get(run.id).state, 'approved');
+  assert.equal(store.get(run.id).approval.digest, run.proposal.digest);
+  assert.equal(backend.list('demo').length, 0);
+  assert.equal((await post(values)).status, 409);
+  assert.equal((await harness.execute(run.id)).state, 'completed');
+  const dashboard = await fetch(review.url).then(r => r.text());
+  assert.match(dashboard, /BE1/);
+  assert.match(dashboard, /1<\/b> task đã ghi/);
+  const hostileHost = await new Promise((resolve, reject) => {
+    const req = request(review.url, { headers: { Host: 'evil.example' } }, res => { res.resume(); resolve(res.statusCode); });
+    req.on('error', reject); req.end();
+  });
+  assert.equal(hostileHost, 403);
+});
+
+test('a proposal revision invalidates the displayed review form and other scopes remain inaccessible', async t => {
+  const { path, store, backend, beforeClose } = fixture(t);
+  const harness = new Harness({ store, backend, runtime: new DemoProcessRuntime() });
+  const run = await harness.plan({ request: 'Initial proposal', scope: 'demo' });
+  const other = await harness.plan({ request: 'Private scope', scope: 'other' });
+  const review = await startReviewServer({ db: path, scope: 'demo', port: 0 });
+  beforeClose.push(() => review.close());
+  assert.equal((await fetch(review.url + '/runs/' + other.id)).status, 404);
+  const html = await fetch(review.url + '/runs/' + run.id).then(r => r.text());
+  const csrf = html.match(/name="csrf" value="([a-f0-9]+)"/)[1];
+  await harness.revise(run.id, { request: 'Changed proposal' });
+  const response = await fetch(review.url + '/decision', { method: 'POST', headers: { Origin: review.url, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ runId: run.id, revision: String(run.proposal.revision), digest: run.proposal.digest, decision: 'approve', csrf }), redirect: 'manual' });
+  assert.equal(response.status, 409);
+  assert.equal(store.get(run.id).approval, null);
+  assert.equal(store.get(run.id).proposal.revision, 2);
+  assert.equal(backend.list('demo').length, 0);
+});

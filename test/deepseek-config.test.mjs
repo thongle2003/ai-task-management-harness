@@ -93,3 +93,16 @@ test('invalid YAML or document-end refusal never replaces the user profile', t =
     assert.equal(readFileSync(config,'utf8'),original);
   }
 });
+
+test('demo setup reuses an installed profile whose checkout path ends with a separator', t => {
+  const { path } = fixture(t);
+  const profile = join(dirname(path), 'cordis.patch.yml');
+  const repo = fileURLToPath(new URL('../', import.meta.url));
+  writeFileSync(profile, stringify(deepseekPreset({ repo, node: process.execPath, db: path, scope: 'existing-demo' })));
+  const before = readFileSync(profile, 'utf8');
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../src/demo.mjs', import.meta.url)), 'setup', '--profile', profile], { encoding: 'utf8', windowsHide: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).changed, false);
+  assert.equal(JSON.parse(result.stdout).scope, 'existing-demo');
+  assert.equal(readFileSync(profile, 'utf8'), before);
+});

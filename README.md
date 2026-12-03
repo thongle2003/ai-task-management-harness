@@ -1,12 +1,24 @@
 # AI Task Management Harness
 
-Version: 0.3-integration | Owner: thongle2003 | Date: 2026-12-04 | Status: DeepSeek MCP integration tested; task backend remains local demo
+Version: 0.4-demo | Owner: thongle2003 | Date: 2026-12-04 | Status: DeepSeek MCP, structured assignments and local operator review; task backend remains local demo
 
 Harness đã có source, CLI và test cho proposal → review → người dùng duyệt → execute → read-back verification. State, audit và receipt được lưu trong SQLite để kiểm tra và khôi phục.
 
 **Đây là bản local dùng fake task backend và worker mô phỏng xác định. DeepSeek Harness đã gọi được harness qua MCP và có preset riêng; chưa tích hợp Agent Teams task storage, DSH task approval service hoặc LLM/Agent Teams multi-agent runtime.** Adapter task thật chưa xác minh bị vô hiệu hóa. Thao tác ghi task thật vẫn cần approval hợp lệ của runtime đích.
 
 ## Dùng trong DeepSeek Harness
+
+Demo AI Task Management: [kịch bản trình bày và hỏi đáp](docs/demo-presentation.md).
+
+~~~powershell
+npm.cmd ci --ignore-scripts
+npm.cmd run setup:deepseek
+npm.cmd run demo:review
+~~~
+
+Giữ terminal review mở. Trong DeepSeek Harness chọn preset **Task harness**, tạo proposal bằng `harness_plan` với mảng `tasks`, mở [màn hình duyệt local](http://127.0.0.1:4317/), bấm duyệt đúng proposal rồi yêu cầu AI gọi `harness_execute`, `harness_verify`, `harness_tasks`. `npm.cmd run demo:info` cho biết DB/scope thực tế của preset; setup giữ cấu hình đang cài, không đổi provider/model. Restart DeepSeek sau khi cài lần đầu hoặc sau khi thay code MCP.
+
+`examples/srs-team.json` có 20 task Student Record System: BE1–BE3 và FE1–FE2, mỗi người 4 task, truy vết 43 mã yêu cầu. Schema `demo-task-v2` lưu `assignee` và `requirements` trong payload local. Đây là nhãn thành viên demo, không phải tài khoản đã xác thực. Mảng `tasks` giữ nguyên dấu chấm phẩy/xuống dòng trong mô tả, nên dùng mảng để nhập backlog nhiều task.
 
 Đã chạy SDK và Web UI trên DSH 0.2.2-rc.5: model đọc task/lập proposal thật qua MCP, execute chưa duyệt bị chặn và không tạo task. Preset **Task harness** chỉ có MCP tools, không có shell hoặc tool duyệt. Xem [cài đặt và sử dụng DeepSeek](docs/deepseek-harness.md) cùng [runtime evidence](evidence/deepseek-integration.md).
 
@@ -25,7 +37,7 @@ node src/cli.mjs execute --mode demo --run $draft.id
 node src/cli.mjs tasks --mode demo --scope demo-team
 ~~~
 
-Approval là quyết định riêng của operator đang dùng CLI local, chỉ cho backend demo. Reviewer không thể tạo quyết định này. Nếu bỏ --mode demo, CLI trả adapter thật disabled và exit code 2. Không có auto-approval hoặc cấu hình bật Agent Teams bằng URL/token.
+Approval là quyết định riêng của operator qua màn hình review local hoặc CLI, chỉ cho backend demo. Reviewer không thể tạo quyết định này. Nếu bỏ --mode demo, CLI trả adapter thật disabled và exit code 2. Không có auto-approval hoặc cấu hình bật Agent Teams bằng URL/token.
 
 ## Thiết kế đang chạy
 

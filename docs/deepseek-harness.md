@@ -2,6 +2,16 @@
 
 Version: 0.3-integration | Owner: thongle2003 | Date: 2026-12-04 | Status: MCP integration tested on DSH 0.2.2-rc.5; task backend remains local demo
 
+## Demo có phân công và màn hình duyệt
+
+Bản demo mới dùng `npm.cmd run setup:deepseek` để nhận diện/cài preset và `npm.cmd run demo:review` để mở server review trên 127.0.0.1:4317. Lệnh setup nhận diện DB/scope đang cài, không thay provider/model. [Kịch bản demo](demo-presentation.md) gồm prompt mẫu và hỏi đáp.
+
+`harness_plan` nhận `{ request, tasks: [...] }`. Mỗi task có title, description, status và có thể có assignee, requirements. Mảng task giữ nguyên dấu câu/xuống dòng trong mô tả, tránh lỗi tách task của định dạng chuỗi cũ. `operations` là lựa chọn khác để tạo proposal update có taskId/expectedRevision; không gửi tasks và operations cùng lúc.
+
+Schema v2 chỉ thêm metadata local, không suy ra thành viên/account/capability của Agent Teams. Proposal v1 cũ giữ nguyên digest và vẫn được kiểm tra theo schema v1. Console hiển thị nội dung, assignee, mã yêu cầu và digest; quyết định duyệt/từ chối được gửi bằng form cùng origin có token gắn đúng run/revision/digest/decision. Console chỉ cấp quyết định, không execute. Người dùng quay lại DeepSeek để execute/verify. AI vẫn không có approve tool.
+
+Lưu ý: các phần CLI và bằng chứng bên dưới mô tả luồng tích hợp ban đầu. Màn hình review là route operator bổ sung cho local demo, không phải DSH task approval service.
+
 ## Đã tích hợp gì
 
 DeepSeek Harness gọi harness local qua MCP stdio có sẵn của DSH. Đây là adapter giao tiếp, không là plugin mới hoặc SDK Agent Teams giả. Preset riêng **Task harness** chỉ đăng ký MCP client của harness; không thêm shell, file editor, plugin manager hoặc approval tool cho agent.
@@ -62,7 +72,7 @@ Tên model-facing DSH là mcp__task_harness__harness_plan và các tên tương 
 
 ## Duyệt và thực thi
 
-Sau khi xem proposal, chính operator dùng CLI ngoài agent:
+Sau khi xem proposal, chính operator bấm duyệt trên màn hình review local hoặc dùng CLI ngoài agent:
 
 ~~~powershell
 node src/cli.mjs show --mode demo --db .harness/deepseek-demo.sqlite --run RUN_ID

@@ -48,7 +48,7 @@ Revise xóa approval cũ, review lại và tạo revision mới. Duyệt bằng 
 
 ## Payload create/update cụ thể
 
-Schema demo có đúng title, description, status (todo/doing/done), **không phải schema Agent Teams**. Có thể nhập operations bằng file:
+Schema demo v1 có title, description, status (todo/doing/done). Schema v2 thêm assignee (local member ID) và requirements (mảng mã FR/NFR/MTR/SR), **không phải schema Agent Teams**. Harness chọn v2 khi operations chứa metadata này, vẫn kiểm tra proposal v1 cũ bằng schema v1. Có thể nhập operations bằng file:
 
 ~~~powershell
 $draft = node src/cli.mjs plan --mode demo --scope demo-team --request "Tạo task theo file đã xem" --operations examples/operations.json | ConvertFrom-Json
