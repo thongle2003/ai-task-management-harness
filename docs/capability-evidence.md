@@ -28,6 +28,7 @@ Không suy ra API không tồn tại trên toàn hệ thống từ việc sessio
 | E-10 | GitHub connector create repository và đọc repo riêng tư mới | Create trả HTTP 403 `Resource not accessible by integration`; read sau khi tạo qua UI trả HTTP 404 | OBSERVED; connector không dùng được cho repo mới trong session, không kết luận repo chưa được tạo |
 | E-11 | Tạo repository qua GitHub UI trong browser đã đăng nhập | Trang repo hiển thị `thongle2003/ai-task-management-harness`, nhãn `Private`, trang quick setup | OBSERVED; chứng minh tạo repo tài liệu, chưa phải upload thành công hoặc build harness |
 | E-12 | Inventory native app và thử đọc cửa sổ DeepSeek Harness qua Computer Use | Có ứng dụng đang chạy; đọc UI bị chặn vì cửa sổ minimized | OBSERVED; chưa đọc được route run/approval qua app, không thay đổi session/quyền hoặc gửi prompt sang app |
+| E-13 | Git push, GitHub UI và đối chiếu remote sau bàn giao | Push commit nội dung thành công; remote read ban đầu lỗi 403 disabled; UI đọc được commit/README nhưng visibility thành Public. Đã đổi lại Private, xác nhận UI; remote read lặp sau đó exit 0 và khớp SHA cục bộ | OBSERVED; nguyên nhân trạng thái bất thường chưa rõ; không liên quan build approval hoặc runtime harness. Chi tiết trong báo cáo bàn giao tài liệu |
 
 Tên/path máy cục bộ, token, transcript và file attachment gốc không được đưa vào repository. Tài liệu giữ những nội dung cần cho contract.
 

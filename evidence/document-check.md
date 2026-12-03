@@ -25,7 +25,11 @@ Giới hạn: kiểm tra link chỉ xác nhận file đích cục bộ tồn t�
 
 ## GitHub
 
-Đích được người dùng yêu cầu: `thongle2003/ai-task-management-harness`, private. Connector tạo repo bị 403, đọc repo mới bị 404; repo được tạo bằng GitHub UI, có nhãn Private. Git transport sau đó truy cập remote được với exit code 0; remote ban đầu chưa có HEAD/commit. Việc push và đối chiếu commit sẽ được kiểm chứng riêng trước khi báo bàn giao.
+Đích được người dùng yêu cầu: `thongle2003/ai-task-management-harness`. Connector tạo repo bị 403, đọc repo mới bị 404; repo được tạo bằng GitHub UI, lúc tạo có nhãn Private. Git transport truy cập được remote rỗng và push commit nội dung `a606dd836d864dfd450c624bc5b1114fd8a253c8` thành công.
+
+Lần đọc remote ngay sau push trả HTTP 403 “Your repository is disabled”. Giao diện web vẫn hiển thị đúng commit, thư mục docs/evidence và nội dung README. Cùng lần kiểm tra đó, UI hiển thị Public dù lúc tạo đã chọn Private; đã dùng Settings chuyển lại Private và xác nhận trên trang Code. Chưa xác định nguyên nhân các trạng thái bất thường, không suy ra do Git làm đổi visibility.
+
+Sau khi xác nhận Private, lệnh `git ls-remote origin refs/heads/main` chạy lại thành công, exit code 0, trả đúng SHA trên; SHA khớp `git rev-parse HEAD`, working tree sạch. Không còn lỗi remote read ở lần kiểm chứng này. Commit bàn giao cuối sẽ bao gồm cập nhật evidence; đối chiếu remote lần cuối được báo trong chat.
 
 ## Trạng thái còn bị chặn
 
