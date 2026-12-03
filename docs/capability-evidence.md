@@ -1,0 +1,61 @@
+# Discovery và mức bằng chứng
+
+Version: 0.1-design | Owner: thongle2003 | Date: 2026-12-03 | Status: Observed + chưa xác minh
+
+## 1. Quy tắc đọc bằng chứng
+
+- **OBSERVED:** lệnh/tool thật đã trả kết quả trong session này.
+- **EXPOSED:** có tên và schema trong tool catalog host; chưa đồng nghĩa đã gọi thành công hoặc có SDK để nhúng vào sản phẩm.
+- **REPORTED:** yêu cầu gốc thuật lại kết quả session trước; chưa tái xác minh tại đây.
+- **DESIGN:** lựa chọn/contract đề xuất; chưa có implementation.
+- **UNKNOWN / NOT RUN:** chưa có bằng chứng hoặc chưa thực hiện.
+
+Không suy ra API không tồn tại trên toàn hệ thống từ việc session không expose nó. Kết luận ở đây chỉ áp dụng capability truy cập được trong session bàn giao.
+
+## 2. Sổ bằng chứng session
+
+| ID | Kiểm tra/nguồn | Kết quả thực tế | Phân loại / giới hạn |
+|---|---|---|---|
+| E-01 | Đọc workspace hiện tại bằng PowerShell | Ban đầu chỉ có `outputs/` và `work/`, rỗng | OBSERVED; không có source harness tại workspace |
+| E-02 | `git rev-parse --show-toplevel` | `fatal: not a git repository (or any of the parent directories): .git` | OBSERVED; chưa có checkout để tiếp tục |
+| E-03 | `list_attachments` | `attachments: []` | OBSERVED; chat không gắn worktree/repo nào |
+| E-04 | `list_projects` | Các project được liệt kê không có project harness có tên tương ứng | OBSERVED; không quét nội dung project không liên quan, không kết luận chúng không chứa code liên quan |
+| E-05 | Tìm trong `ALL_TOOLS` các tên/description run protocol, approval/question service, DSH, Agent Teams; kiểm tra các nhóm trả về | Không thấy tool chuyên dụng cho protocol gốc hoặc Agent Teams task CRUD | OBSERVED; các từ “run/approval” xuất hiện ở tool không liên quan không được tính là capability |
+| E-06 | `Get-Command dsh,agent-teams,agentteams -ErrorAction SilentlyContinue` | Không trả về command nào | OBSERVED; chỉ tìm trên PATH, không chứng minh phần mềm chưa cài ở nơi khác |
+| E-07 | Tool schema `collaboration.*` do host cung cấp; gọi `spawn_agent` cho design review | Có spawn/message/followup/wait/list/interrupt; reviewer được tạo ở context riêng; spawn không có field tool allowlist/credential/scope | EXPOSED và OBSERVED cho việc dispatch reviewer; chưa có bằng chứng enforcement least privilege hoặc Agent Teams SDK |
+| E-08 | GitHub `get_me` | Login `thongle2003` | OBSERVED; đủ xác định tài khoản đích, không chứng minh quyền mọi repository |
+| E-09 | GitHub repository search `user:thongle2003 harness` và `user:thongle2003 agent` | Mỗi query trả `total_count: 0`, `incomplete_results: false` | OBSERVED; chỉ phạm vi hai query, không phải kiểm kê tất cả repo |
+| E-10 | GitHub connector create repository và đọc repo riêng tư mới | Create trả HTTP 403 `Resource not accessible by integration`; read sau khi tạo qua UI trả HTTP 404 | OBSERVED; connector không dùng được cho repo mới trong session, không kết luận repo chưa được tạo |
+| E-11 | Tạo repository qua GitHub UI trong browser đã đăng nhập | Trang repo hiển thị `thongle2003/ai-task-management-harness`, nhãn `Private`, trang quick setup | OBSERVED; chứng minh tạo repo tài liệu, chưa phải upload thành công hoặc build harness |
+| E-12 | Inventory native app và thử đọc cửa sổ DeepSeek Harness qua Computer Use | Có ứng dụng đang chạy; đọc UI bị chặn vì cửa sổ minimized | OBSERVED; chưa đọc được route run/approval qua app, không thay đổi session/quyền hoặc gửi prompt sang app |
+
+Tên/path máy cục bộ, token, transcript và file attachment gốc không được đưa vào repository. Tài liệu giữ những nội dung cần cho contract.
+
+## 3. Thông tin kế thừa từ yêu cầu gốc
+
+| ID | Thông tin được báo lại | Cần xác minh lại |
+|---|---|---|
+| H-01 | DSH Agent Teams từng có task create/read/list/update với revision/CAS | Tool names, schema, phiên bản, auth/scope, actual call/receipt, conflict semantics |
+| H-02 | Schema từng kiểm tra không có deadline/priority | Schema hiện hành và trường thực sự cho phép; hiện chưa có danh sách trường đầy đủ |
+| H-03 | Chưa tìm thấy member/role/workload API; market search trả 0 kết quả | Không thêm các capability đó; 0 kết quả không chứng minh không có giải pháp khác |
+| H-04 | Create run từng lỗi `EPERM: operation not permitted, fsync` | Chưa tái tạo được; không có DSH route trong session để thử lại |
+| H-05 | Session cũ dedicated mode/never ask không ghi được approval qua question service | Không suy ra mọi session giống nhau; xác minh route gốc và việc ghi quyết định thật |
+| H-06 | Demo Python và chat tối giản ở workspace cũ | Không có các source đó ở workspace hiện tại; chưa dùng làm nền build |
+
+## 4. Điều chưa được chứng minh
+
+Chưa có task API call thật, schema snapshot hiện hành, run ID, frozen proposal revision/digest, human approval evidence, per-role enforcement, crash recovery, task read-back hoặc source test. Không gọi request-input tool của chat để giả lập approval route gốc. Policy chạy tool của desktop cũng không phải approval cho nghiệp vụ.
+
+Reviewer tài liệu, nếu chạy, chỉ cho bằng chứng design review trong session. Nó không chứng minh harness điều phối agent, sandbox, runtime permission hoặc verification task. Kết quả review được lưu riêng trong [bàn giao](handoff.md).
+
+## 5. Discovery cần lặp ở môi trường đích
+
+1. Xác định checkout và đọc hướng dẫn repository; ghi commit/runtime version.
+2. Enumerate route bằng cơ chế discovery gốc. Lưu schema chính thức, tên operation và giới hạn scope; không dựa trên tên gợi ý trong blueprint.
+3. Tạo run bằng protocol; kiểm tra persistence và đọc lại. Nếu fsync lỗi, dừng và xử lý nguyên nhân qua route được hỗ trợ.
+4. Lấy task schema và kiểm chứng scoped read/list. Với mutation probe phải có proposal/approval riêng và scope thử nghiệm được cho phép.
+5. Kiểm chứng approval có binding/revision/digest/actor/expiry; chưa approve, reject, cancel, stale, expired đều không cho mutation.
+6. Kiểm chứng worker identity, task assignment, input/output và deny tool test qua enforcement thật. Không coi prompt là kiểm soát.
+7. Gắn evidence vào build proposal, review, freeze và xin build approval hợp lệ trước materialize.
+
+Chi tiết dữ liệu evidence cần lưu cho mỗi kiểm tra: ngày giờ, môi trường/phiên bản, actor, operation/schema revision, input đã lọc secret, receipt/error, output reference và giới hạn kết luận.
